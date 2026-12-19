@@ -26,8 +26,27 @@ function hydrateGithubStats() {
 hydrateGithubStats();
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isPhone = window.innerWidth <= 600 || window.matchMedia('(pointer: coarse)').matches;
 const isFilmMode = new URLSearchParams(window.location.search).has('film');
 const SCRAMBLE_CHARS = '01ABCDEF#▒▓░';
+
+// Mobile dropdown navigation menu
+function initMobileMenu() {
+  const btn = document.getElementById('mobile-menu-btn');
+  const menu = document.getElementById('mobile-menu');
+  if (!btn || !menu) return;
+
+  const setOpen = (open) => {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  };
+
+  btn.addEventListener('click', () => setOpen(menu.hidden));
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) setOpen(false);
+  });
+}
 
 // Live UTC+6 clock in top status bar
 function initClock() {
@@ -152,7 +171,7 @@ function runBootSequence() {
       );
     });
 
-    timers.push(setTimeout(finish, 1450));
+    timers.push(setTimeout(finish, isPhone ? 980 : 1450));
   });
 }
 
@@ -415,6 +434,7 @@ function createScanLineFx(stageEl, color) {
 initClock();
 initCompareSlider();
 initTypingLine();
+initMobileMenu();
 
 if (prefersReducedMotion) {
   document.documentElement.classList.add('reduced-motion');
@@ -427,7 +447,7 @@ if (prefersReducedMotion) {
   initCommandPalette(scrollInstant, null);
   initEasterEgg(scrollInstant);
 } else {
-  initCodeRain();
+  if (!isPhone) initCodeRain();
   initBuildExperience();
 }
 
@@ -435,6 +455,7 @@ function initBuildExperience() {
   const lenis = new Lenis({
     duration: 1.15,
     smoothWheel: true,
+    syncTouch: false,
   });
 
   lenis.on('scroll', ScrollTrigger.update);
@@ -535,7 +556,70 @@ function initBuildExperience() {
     });
   }
 
+  async function quickRevealBand(el, duration = 0.42) {
+    el.style.visibility = 'visible';
+    const countEl = el.querySelector('[data-count-to]');
+    if (countEl) {
+      const targetVal = Number(countEl.getAttribute('data-count-to')) || 0;
+      const counter = { v: 0 };
+      gsap.to(counter, {
+        v: targetVal,
+        duration: duration / speedMultiplier,
+        ease: 'power1.out',
+        onUpdate: () => {
+          countEl.textContent = String(Math.round(counter.v));
+        },
+      });
+    }
+    await new Promise((resolve) => {
+      gsap.to(el, {
+        clipPath: 'inset(0 0% 0 0)',
+        duration: duration / speedMultiplier,
+        ease: 'power2.out',
+        onComplete: resolve,
+      });
+    });
+    const buildOk = el.querySelector('.build-ok-tag');
+    if (buildOk) buildOk.classList.add('is-visible');
+    markLayerDone();
+  }
+
+  function revealHeadingInstant(prepared) {
+    prepared.letterItems.forEach((item) => {
+      item.strokeEls.forEach((s) => {
+        s.path.style.strokeDashoffset = '0';
+        s.wirePath.style.strokeDashoffset = '0';
+      });
+      gsap.to(item.cleanText, { attr: { opacity: 1 }, duration: 0.3, ease: 'power1.out' });
+      gsap.to(item.wireGroup, { opacity: 0, duration: 0.2 });
+      markLayerDone();
+    });
+  }
+
+  function armSafetyNet(rootEl, myRunId) {
+    setTimeout(() => {
+      if (runId !== myRunId || !rootEl) return;
+      rootEl.querySelectorAll('[data-build="band"], .projects-bg, #portrait-scan, #portrait-color').forEach((el) => {
+        el.style.visibility = 'visible';
+        el.style.clipPath = 'inset(0 0% 0 0)';
+      });
+      rootEl.querySelectorAll('.build-ok-tag').forEach((t) => t.classList.add('is-visible'));
+      rootEl.querySelectorAll('.letter-svg-overlay text[opacity="0"]').forEach((t) => t.setAttribute('opacity', '1'));
+      rootEl.querySelectorAll('.letter-wireframe').forEach((g) => (g.style.opacity = '0'));
+      const card = rootEl.querySelector('#hero-portrait-card');
+      if (card) gsap.set(card, { opacity: 1, y: 0 });
+      if (doneLayers < totalLayers && rootEl.dataset?.section === 'contact') {
+        doneLayers = totalLayers;
+        updateProgress();
+      }
+    }, 4000);
+  }
+
   async function buildBand(el, agentIdx = null, duration = 0.36) {
+    if (isPhone) {
+      await quickRevealBand(el, 0.44);
+      return;
+    }
     const agent = agentPool.acquire(agentIdx);
     const rect = el.getBoundingClientRect();
     const midY = rect.top + rect.height * 0.55;
@@ -614,6 +698,21 @@ function initBuildExperience() {
     if (runId !== myRunId) return;
 
     // 1. Reveal terminal scan portrait
+    if (isPhone) {
+      scanImg.style.visibility = 'visible';
+      await new Promise((resolve) => {
+        gsap.to(scanImg, { clipPath: 'inset(0 0% 0 0)', duration: 0.4, ease: 'power2.out', onComplete: resolve });
+      });
+      markLayerDone();
+      if (runId !== myRunId) return;
+      colorWrap.style.visibility = 'visible';
+      await new Promise((resolve) => {
+        gsap.to(colorWrap, { clipPath: 'inset(0 0% 0 0)', duration: 0.45, ease: 'power2.out', onComplete: resolve });
+      });
+      markLayerDone();
+      return;
+    }
+
     const a1 = agentPool.acquire(1);
     const fx1 = createScanLineFx(agentStage, a1.color);
     const r1 = scanImg.getBoundingClientRect();
@@ -723,17 +822,24 @@ function initBuildExperience() {
     const heroHeadings = Array.from(heroSection.querySelectorAll('[data-build="letters"]'));
     const heroBands = Array.from(heroSection.querySelectorAll('[data-build="band"]'));
 
+    armSafetyNet(document.querySelector('.topbar'), myRunId);
+    armSafetyNet(heroSection, myRunId);
+
     Promise.all([
       ...navBands.map((b, i) => buildBand(b, i % 5, 0.3)),
-      ...heroHeadings.map((h) =>
-        buildLetterHeading(preparedMap.get(h), agentPool, {
-          agentCount: Number(h.dataset.agents) || 2,
+      ...heroHeadings.map((h) => {
+        if (isPhone && h.dataset.gradient !== 'hero') {
+          revealHeadingInstant(preparedMap.get(h));
+          return Promise.resolve();
+        }
+        return buildLetterHeading(preparedMap.get(h), agentPool, {
+          agentCount: isPhone ? 2 : Number(h.dataset.agents) || 2,
           speedMultiplier,
-          quick: false,
+          quick: isPhone,
           onLayerDone: markLayerDone,
           onCompiled: flashCompiled,
-        })
-      ),
+        });
+      }),
       buildPortrait(myRunId),
       (async () => {
         for (let i = 0; i < heroBands.length; i++) {
@@ -751,10 +857,11 @@ function initBuildExperience() {
 
       const st = ScrollTrigger.create({
         trigger: sec,
-        start: 'top 80%',
+        start: isPhone ? 'top 92%' : 'top 80%',
         onEnter: async () => {
           if (started || runId !== myRunId) return;
           started = true;
+          armSafetyNet(sec, myRunId);
 
           if (secName === 'projects' && projectsBg) {
             await buildBand(projectsBg, 2, 0.48);
@@ -765,21 +872,27 @@ function initBuildExperience() {
           const secBands = Array.from(sec.querySelectorAll('[data-build="band"]'));
 
           await Promise.all([
-            ...secHeadings.map((h) =>
-              buildLetterHeading(preparedMap.get(h), agentPool, {
-                agentCount: Number(h.dataset.agents) || 3,
+            ...secHeadings.map((h) => {
+              if (isPhone && secName !== 'projects') {
+                revealHeadingInstant(preparedMap.get(h));
+                return Promise.resolve();
+              }
+              return buildLetterHeading(preparedMap.get(h), agentPool, {
+                agentCount: isPhone ? 2 : Number(h.dataset.agents) || 3,
                 speedMultiplier,
                 quick: true,
                 onLayerDone: markLayerDone,
                 onCompiled: flashCompiled,
-              })
-            ),
-            (async () => {
-              for (let i = 0; i < secBands.length; i++) {
-                if (runId !== myRunId) return;
-                await buildBand(secBands[i], i % 5, 0.32);
-              }
-            })(),
+              });
+            }),
+            isPhone
+              ? Promise.all(secBands.map((b) => quickRevealBand(b, 0.42)))
+              : (async () => {
+                  for (let i = 0; i < secBands.length; i++) {
+                    if (runId !== myRunId) return;
+                    await buildBand(secBands[i], i % 5, 0.32);
+                  }
+                })(),
           ]);
 
           if (secName === 'contact' && runId === myRunId) {

@@ -57,8 +57,26 @@
           <span>Let's talk</span>
           <span class="pill-arrow" aria-hidden="true">→</span>
         </a>
+        <button
+          type="button"
+          id="mobile-menu-btn"
+          class="mobile-menu-btn"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </header>
+
+    <!-- Mobile dropdown navigation -->
+    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile navigation" hidden>
+      <a href="#projects">PROJECTS</a>
+      <a href="#pipeline">PIPELINE</a>
+      <a href="#journey">JOURNEY</a>
+      <a href="#contact">CONTACT</a>
+    </nav>
 
     <main id="top">
       <!-- HERO -->
