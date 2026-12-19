@@ -431,10 +431,62 @@ function createScanLineFx(stageEl, color) {
   };
 }
 
+// Phone-only project accordion (one row open at a time; desktop unchanged)
+function initPhoneProjectAccordion() {
+  const cards = Array.from(document.querySelectorAll('.project-card'));
+  if (!cards.length) return;
+
+  cards.forEach((card) => {
+    const toggleOrOpen = (e) => {
+      if (window.innerWidth > 600) return;
+      const rect = card.getBoundingClientRect();
+      const clickX = e.clientX || 0;
+      const isArrowTap = !card.classList.contains('is-open') && e.type === 'click' && clickX > rect.right - 46;
+      const isOpenBtn = e.target && e.target.closest && e.target.closest('.mobile-open-repo');
+
+      if (isArrowTap || isOpenBtn) {
+        return; // allow normal anchor navigation to GitHub repo
+      }
+      e.preventDefault();
+      const willOpen = !card.classList.contains('is-open');
+      cards.forEach((c) => {
+        c.classList.remove('is-open');
+        c.setAttribute('aria-expanded', 'false');
+      });
+      if (willOpen) {
+        card.classList.add('is-open');
+        card.setAttribute('aria-expanded', 'true');
+      }
+    };
+
+    card.addEventListener('click', toggleOrOpen);
+    card.addEventListener('keydown', (e) => {
+      if (window.innerWidth > 600) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        toggleOrOpen(e);
+      }
+    });
+  });
+
+  // Add phone-only "Open repo ↗" CTA inside each card (hidden on desktop)
+  cards.forEach((card) => {
+    if (!card.querySelector('.mobile-open-repo')) {
+      const btn = document.createElement('span');
+      btn.className = 'mobile-open-repo';
+      btn.textContent = 'Open repo ↗';
+      card.appendChild(btn);
+    }
+    if (window.innerWidth <= 600) {
+      card.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
+
 initClock();
 initCompareSlider();
 initTypingLine();
 initMobileMenu();
+initPhoneProjectAccordion();
 
 if (prefersReducedMotion) {
   document.documentElement.classList.add('reduced-motion');
