@@ -57,7 +57,10 @@ export function prepareLetterHeading(el) {
   el.style.color = '';
 
   const computed = getComputedStyle(el);
-  const fill = computed.color;
+  const isHeroGrad = el.dataset.gradient === 'hero';
+  const hasCrimsonDot = el.dataset.crimsonDot === 'true';
+  const rawFill = computed.color;
+  const fill = isHeroGrad ? '#E2B24C' : rawFill;
   const fontSize = parseFloat(computed.fontSize);
   const fontFamily = computed.fontFamily;
   const letterSpacing = computed.letterSpacing;
@@ -77,6 +80,28 @@ export function prepareLetterHeading(el) {
   svg.appendChild(defs);
 
   const uid = Math.random().toString(36).slice(2, 8);
+  const hostWidth = Math.max(1, el.getBoundingClientRect().width);
+  const gradId = `hgrad-${uid}`;
+  if (isHeroGrad) {
+    const grad = document.createElementNS(SVG_NS, 'linearGradient');
+    grad.setAttribute('id', gradId);
+    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    grad.setAttribute('x1', '0');
+    grad.setAttribute('y1', '0');
+    grad.setAttribute('x2', hostWidth.toFixed(1));
+    grad.setAttribute('y2', '0');
+    [
+      ['0%', '#B3121B'],
+      ['50%', '#E2B24C'],
+      ['100%', '#14A06A'],
+    ].forEach(([offset, color]) => {
+      const stop = document.createElementNS(SVG_NS, 'stop');
+      stop.setAttribute('offset', offset);
+      stop.setAttribute('stop-color', color);
+      grad.appendChild(stop);
+    });
+    defs.appendChild(grad);
+  }
   const ascentRatio = strokesData.ascent / strokesData.fontSize;
   const strokeWidthPx = Math.max(12, fontSize * 0.16);
 
@@ -139,6 +164,12 @@ export function prepareLetterHeading(el) {
 
     defs.appendChild(mask);
 
+    const letterFill = isHeroGrad
+      ? `url(#${gradId})`
+      : hasCrimsonDot && info.ch === '.'
+        ? '#B3121B'
+        : fill;
+
     // Masked rough-painted text layer
     const maskedText = document.createElementNS(SVG_NS, 'text');
     maskedText.setAttribute('x', (info.x + info.width / 2).toFixed(1));
@@ -147,7 +178,7 @@ export function prepareLetterHeading(el) {
     maskedText.setAttribute('font-family', fontFamily);
     maskedText.setAttribute('font-size', `${fontSize}px`);
     maskedText.setAttribute('letter-spacing', letterSpacing);
-    maskedText.setAttribute('fill', fill);
+    maskedText.setAttribute('fill', letterFill);
     maskedText.setAttribute('mask', `url(#${maskId})`);
     maskedText.textContent = info.ch;
 
@@ -159,7 +190,7 @@ export function prepareLetterHeading(el) {
     cleanText.setAttribute('font-family', fontFamily);
     cleanText.setAttribute('font-size', `${fontSize}px`);
     cleanText.setAttribute('letter-spacing', letterSpacing);
-    cleanText.setAttribute('fill', fill);
+    cleanText.setAttribute('fill', letterFill);
     cleanText.setAttribute('opacity', '0');
     cleanText.textContent = info.ch;
 
