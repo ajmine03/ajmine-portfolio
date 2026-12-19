@@ -127,9 +127,27 @@ export function prepareLetterHeading(el) {
     mask.appendChild(maskGroup);
 
     const strokeEls = [];
+    const wireGroup = document.createElementNS(SVG_NS, 'g');
+    wireGroup.setAttribute('class', 'letter-wireframe');
+    const wireWidthPx = Math.max(1.4, fontSize * 0.015);
+    const wireEls = [];
+
     for (const pts of glyph.strokes) {
       if (pts.length < 2) continue;
       const d = buildPolylinePath(pts, scale, scale, offsetX, offsetY);
+
+      // Visible thin gold wireframe stroke traced live by the agent
+      const wirePath = document.createElementNS(SVG_NS, 'path');
+      wirePath.setAttribute('d', d);
+      wirePath.setAttribute('fill', 'none');
+      wirePath.setAttribute('stroke', '#E2B24C');
+      wirePath.setAttribute('stroke-width', wireWidthPx.toFixed(2));
+      wirePath.setAttribute('stroke-linecap', 'round');
+      wirePath.setAttribute('stroke-linejoin', 'round');
+      wireGroup.appendChild(wirePath);
+      wireEls.push(wirePath);
+
+      // Mask stroke to reveal the compiled fill afterward
       const path = document.createElementNS(SVG_NS, 'path');
       path.setAttribute('d', d);
       path.setAttribute('fill', 'none');
@@ -138,7 +156,7 @@ export function prepareLetterHeading(el) {
       path.setAttribute('stroke-linecap', 'round');
       path.setAttribute('stroke-linejoin', 'round');
       maskGroup.appendChild(path);
-      strokeEls.push({ path, pts, scale, offsetX, offsetY });
+      strokeEls.push({ path, wirePath, pts, scale, offsetX, offsetY });
     }
 
     // Fallback stroke for punctuation ('.' or '/') with 0 skeleton strokes
@@ -146,6 +164,15 @@ export function prepareLetterHeading(el) {
       const cx = info.x + info.width / 2;
       const cy = info.y + info.height * 0.72;
       const d = `M${(cx - 4).toFixed(1)},${cy.toFixed(1)} L${(cx + 4).toFixed(1)},${cy.toFixed(1)}`;
+      const wirePath = document.createElementNS(SVG_NS, 'path');
+      wirePath.setAttribute('d', d);
+      wirePath.setAttribute('fill', 'none');
+      wirePath.setAttribute('stroke', '#E2B24C');
+      wirePath.setAttribute('stroke-width', (wireWidthPx * 1.6).toFixed(2));
+      wirePath.setAttribute('stroke-linecap', 'round');
+      wireGroup.appendChild(wirePath);
+      wireEls.push(wirePath);
+
       const path = document.createElementNS(SVG_NS, 'path');
       path.setAttribute('d', d);
       path.setAttribute('fill', 'none');
@@ -155,6 +182,7 @@ export function prepareLetterHeading(el) {
       maskGroup.appendChild(path);
       strokeEls.push({
         path,
+        wirePath,
         pts: [[(cx - 4 - offsetX) / scale, (cy - offsetY) / scale], [(cx + 4 - offsetX) / scale, (cy - offsetY) / scale]],
         scale,
         offsetX,
@@ -196,8 +224,9 @@ export function prepareLetterHeading(el) {
 
     svg.appendChild(maskedText);
     svg.appendChild(cleanText);
+    svg.appendChild(wireGroup);
 
-    return { info, strokeEls, cleanText };
+    return { info, strokeEls, wireGroup, cleanText };
   });
 
   el.appendChild(svg);
@@ -209,6 +238,10 @@ export function prepareLetterHeading(el) {
       s.len = len;
       s.path.style.strokeDasharray = `${len}`;
       s.path.style.strokeDashoffset = `${len}`;
+      if (s.wirePath) {
+        s.wirePath.style.strokeDasharray = `${len}`;
+        s.wirePath.style.strokeDashoffset = `${len}`;
+      }
     }
   }
 
@@ -220,6 +253,7 @@ export async function paintLetterHeading(prepared, agentPool, {
   speedMultiplier = 1,
   quick = false,
   onLayerDone,
+  onCompiled,
 } = {}) {
   const { el, letterItems } = prepared;
   if (!letterItems.length) return;
@@ -237,14 +271,15 @@ export async function paintLetterHeading(prepared, agentPool, {
       const item = letterItems[idx];
       const rect = el.getBoundingClientRect(); // fresh on scroll
 
+      // Stage 1: Draw thin gold wireframe along centre strokes
       for (const s of item.strokeEls) {
         const len = s.len;
-        const dur = Math.max(0.03, (quick ? 0.045 : 0.075) / speedMultiplier);
+        const dur = Math.max(0.03, (quick ? 0.04 : 0.065) / speedMultiplier);
         const startPt = s.path.getPointAtLength(0);
         const sx = rect.left + startPt.x;
         const sy = rect.top + startPt.y;
 
-        await agentPool.flyIn(agent, sx, sy, (quick ? 0.04 : 0.07) / speedMultiplier);
+        await agentPool.flyIn(agent, sx, sy, (quick ? 0.035 : 0.06) / speedMultiplier);
 
         await new Promise((resolve) => {
           const proxy = { p: 0 };
@@ -254,20 +289,36 @@ export async function paintLetterHeading(prepared, agentPool, {
             ease: 'none',
             onUpdate: () => {
               const curRect = el.getBoundingClientRect();
-              s.path.style.strokeDashoffset = `${len * (1 - proxy.p)}`;
+              const offset = `${len * (1 - proxy.p)}`;
+              if (s.wirePath) s.wirePath.style.strokeDashoffset = offset;
+              // Mask fills slightly behind wireframe so it feels like compile-from-stroke
+              s.path.style.strokeDashoffset = `${len * (1 - Math.max(0, proxy.p - 0.15) / 0.85)}`;
               const pt = s.path.getPointAtLength(len * proxy.p);
               agentPool.moveBrush(agent, curRect.left + pt.x, curRect.top + pt.y);
             },
-            onComplete: resolve,
+            onComplete: () => {
+              s.path.style.strokeDashoffset = '0';
+              if (s.wirePath) s.wirePath.style.strokeDashoffset = '0';
+              resolve();
+            },
           });
         });
       }
 
+      // Stage 2: Compile — solid/gradient letter fades in, wireframe fades out
       gsap.to(item.cleanText, {
         attr: { opacity: 1 },
-        duration: 0.18 / speedMultiplier,
+        duration: 0.2 / speedMultiplier,
         ease: 'power1.out',
       });
+      if (item.wireGroup) {
+        gsap.to(item.wireGroup, {
+          opacity: 0,
+          duration: 0.3 / speedMultiplier,
+          delay: 0.08 / speedMultiplier,
+          ease: 'power1.out',
+        });
+      }
 
       if (onLayerDone) onLayerDone();
     }
@@ -275,4 +326,5 @@ export async function paintLetterHeading(prepared, agentPool, {
   }
 
   await Promise.all(agents.map((a) => worker(a)));
+  if (onCompiled) onCompiled();
 }

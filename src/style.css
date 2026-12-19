@@ -205,10 +205,22 @@ a {
   max-width: 1280px;
   margin: 0 auto;
   padding: 8px 36px 88px;
+  overflow: hidden;
+}
+
+.code-rain-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
 }
 
 .hero-word-wrap {
   position: relative;
+  z-index: 1;
   text-align: center;
   margin-bottom: -86px;
   pointer-events: none;
@@ -536,6 +548,28 @@ a {
   font-size: 14px;
   line-height: 1.55;
   color: var(--muted);
+}
+
+.build-ok-tag {
+  align-self: flex-end;
+  margin-top: auto;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(20, 160, 106, 0.45);
+  background: rgba(10, 79, 54, 0.35);
+  color: var(--emerald);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.build-ok-tag.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* From Sketch. To Live. Slider */
@@ -1017,13 +1051,36 @@ a {
   }
 }
 
+.hud-state.is-compiled {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg);
+}
+
+.reduced-motion .agent-stage,
+.reduced-motion .hud-pill,
+.reduced-motion .code-rain-canvas {
+  display: none !important;
+}
+
+.reduced-motion .build-ok-tag {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .agent-stage,
   .hud-pill,
+  .code-rain-canvas,
+  #code-rain,
   body::before {
     display: none !important;
   }
   .term-blink {
     animation: none !important;
+  }
+  .build-ok-tag {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

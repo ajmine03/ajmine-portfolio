@@ -33,7 +33,74 @@ initCompareSlider();
 if (prefersReducedMotion) {
   document.documentElement.classList.add('reduced-motion');
 } else {
+  initCodeRain();
   initBuildExperience();
+}
+
+function initCodeRain() {
+  const canvas = document.getElementById('code-rain');
+  const hero = document.getElementById('hero');
+  if (!canvas || !hero) return;
+
+  const ctx = canvas.getContext('2d');
+  const chars = '0123456789ABCDEF';
+  const fontSize = 13;
+  let cols = 0;
+  let drops = [];
+  let heroVisible = true;
+  let tabVisible = !document.hidden;
+  let lastFrame = 0;
+  let rafId = null;
+
+  function resize() {
+    const r = hero.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(r.width));
+    const h = Math.max(1, Math.floor(r.height));
+    canvas.width = w;
+    canvas.height = h;
+    cols = Math.max(1, Math.floor(w / 24));
+    drops = Array.from({ length: cols }, () => Math.random() * (h / fontSize));
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      heroVisible = entries.some((e) => e.isIntersecting);
+    },
+    { threshold: 0.05 }
+  );
+  io.observe(hero);
+
+  document.addEventListener('visibilitychange', () => {
+    tabVisible = !document.hidden;
+  });
+
+  function draw(now) {
+    rafId = requestAnimationFrame(draw);
+    if (!heroVisible || !tabVisible) return;
+    // Cap strictly at 30 FPS (~33.3ms per frame)
+    if (now - lastFrame < 33.3) return;
+    lastFrame = now;
+
+    ctx.fillStyle = 'rgba(7, 13, 11, 0.12)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = `${fontSize}px "JetBrains Mono", monospace`;
+    for (let i = 0; i < cols; i++) {
+      const ch = chars[(Math.random() * chars.length) | 0];
+      const isGold = i % 5 === 0;
+      ctx.fillStyle = isGold ? 'rgba(226, 178, 76, 0.16)' : 'rgba(20, 160, 106, 0.20)';
+      ctx.fillText(ch, i * 24 + 8, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) {
+        drops[i] = 0;
+      }
+      drops[i] += 0.35;
+    }
+  }
+  rafId = requestAnimationFrame(draw);
+  void rafId;
 }
 
 function decodeTextElement(el, durationMs = 300) {
@@ -164,6 +231,21 @@ function initBuildExperience() {
     }
   });
 
+  function flashCompiled() {
+    if (!hudState) return;
+    const prev = hudState.textContent;
+    hudState.textContent = 'compiled ✓';
+    hudState.classList.add('is-compiled');
+    setTimeout(() => {
+      hudState.classList.remove('is-compiled');
+      if (doneLayers >= totalLayers && totalLayers > 0) {
+        hudState.textContent = 'COMPILED';
+      } else {
+        hudState.textContent = agentPool.getActiveCount() > 0 ? 'BUILDING' : prev;
+      }
+    }, 650);
+  }
+
   function updateProgress() {
     if (hudLayers) {
       hudLayers.textContent = `${doneLayers} / ${totalLayers} layers`;
@@ -247,6 +329,8 @@ function initBuildExperience() {
     });
 
     await agentPool.parkOffscreen(agent, 0.16 / speedMultiplier);
+    const buildOk = el.querySelector('.build-ok-tag');
+    if (buildOk) buildOk.classList.add('is-visible');
     markLayerDone();
   }
 
@@ -350,6 +434,7 @@ function initBuildExperience() {
 
     const allBands = Array.from(document.querySelectorAll('[data-paint="band"]'));
     allBands.forEach(setBandHidden);
+    document.querySelectorAll('.build-ok-tag').forEach((t) => t.classList.remove('is-visible'));
 
     const projectsBg = document.querySelector('.projects-bg');
     if (projectsBg) setBandHidden(projectsBg);
@@ -382,6 +467,7 @@ function initBuildExperience() {
           speedMultiplier,
           quick: false,
           onLayerDone: markLayerDone,
+          onCompiled: flashCompiled,
         })
       ),
       buildPortrait(myRunId),
@@ -421,6 +507,7 @@ function initBuildExperience() {
                 speedMultiplier,
                 quick: true,
                 onLayerDone: markLayerDone,
+                onCompiled: flashCompiled,
               })
             ),
             (async () => {
