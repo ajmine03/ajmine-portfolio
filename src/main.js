@@ -1,0 +1,395 @@
+import './style.css';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { BrushPool } from './brushes.js';
+import { prepareLetterHeading, paintLetterHeading } from './letterPainter.js';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isFilmMode = new URLSearchParams(window.location.search).has('film');
+
+// Interactive "From sketch. To live." slider
+function initCompareSlider() {
+  const range = document.getElementById('compare-range');
+  const sketchLayer = document.getElementById('compare-sketch-layer');
+  const divider = document.getElementById('compare-divider');
+  if (!range || !sketchLayer || !divider) return;
+
+  const update = (val) => {
+    const pct = Math.max(0, Math.min(100, Number(val)));
+    sketchLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    divider.style.left = `${pct}%`;
+  };
+  range.addEventListener('input', (e) => update(e.target.value));
+  update(50);
+}
+
+initCompareSlider();
+
+if (prefersReducedMotion) {
+  // Show everything immediately with no brushes
+  document.documentElement.classList.add('reduced-motion');
+} else {
+  initPaintingExperience();
+}
+
+function initPaintingExperience() {
+  const lenis = new Lenis({
+    duration: 1.15,
+    smoothWheel: true,
+  });
+
+  lenis.on('scroll', ScrollTrigger.update);
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+
+  // Smooth anchor links
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener('click', (e) => {
+      const targetId = anchor.getAttribute('href');
+      if (!targetId || targetId === '#') return;
+      const target = document.querySelector(targetId);
+      if (target) {
+        e.preventDefault();
+        lenis.scrollTo(target);
+      }
+    });
+  });
+
+  const hudBrushes = document.getElementById('hud-brushes');
+  const hudLayers = document.getElementById('hud-layers');
+  const hudBarFill = document.getElementById('hud-bar-fill');
+  const hudState = document.getElementById('hud-state');
+  const hudSpeedBtn = document.getElementById('hud-speed');
+  const hudReplayBtn = document.getElementById('hud-replay');
+  const replayCardBtn = document.getElementById('replay-card-btn');
+  const brushStage = document.getElementById('brush-stage');
+  const finalDock = document.getElementById('final-brush-dock');
+
+  let speedMultiplier = 1;
+  let totalLayers = 0;
+  let doneLayers = 0;
+  let runId = 0;
+  const triggers = [];
+
+  const brushPool = new BrushPool(brushStage, (active) => {
+    if (hudBrushes) {
+      hudBrushes.textContent = `${active} ${active === 1 ? 'brush' : 'brushes'} painting`;
+    }
+    if (hudState) {
+      if (doneLayers >= totalLayers && totalLayers > 0) {
+        hudState.textContent = 'DONE';
+      } else if (active > 0) {
+        hudState.textContent = 'PAINTING';
+      } else {
+        hudState.textContent = 'WAITING';
+      }
+    }
+  });
+
+  function updateProgress() {
+    if (hudLayers) {
+      hudLayers.textContent = `${doneLayers} / ${totalLayers} layers`;
+    }
+    if (hudBarFill && totalLayers > 0) {
+      const pct = Math.min(100, Math.round((doneLayers / totalLayers) * 100));
+      hudBarFill.style.width = `${pct}%`;
+    }
+    if (hudState && doneLayers >= totalLayers && totalLayers > 0) {
+      hudState.textContent = 'DONE';
+    }
+  }
+
+  function markLayerDone() {
+    doneLayers++;
+    updateProgress();
+  }
+
+  function setBandHidden(el) {
+    gsap.set(el, {
+      clipPath: 'inset(0 100% 0 0)',
+      visibility: 'hidden',
+    });
+  }
+
+  async function paintBand(el, brushIdx = null, duration = 0.42) {
+    const brush = brushPool.acquire(brushIdx);
+    const rect = el.getBoundingClientRect();
+    const startX = rect.left;
+    const endX = rect.right;
+    const midY = rect.top + rect.height * 0.55;
+
+    await brushPool.flyIn(brush, startX, midY, 0.16 / speedMultiplier);
+
+    // Keep element clipped BEFORE making it visible so nothing flashes
+    el.style.visibility = 'visible';
+
+    // Animate any stat number inside this band
+    const countEl = el.querySelector('[data-count-to]');
+    if (countEl) {
+      const targetVal = Number(countEl.getAttribute('data-count-to')) || 0;
+      const counter = { v: 0 };
+      gsap.to(counter, {
+        v: targetVal,
+        duration: duration / speedMultiplier,
+        ease: 'power1.out',
+        onUpdate: () => {
+          countEl.textContent = String(Math.round(counter.v));
+        },
+      });
+    }
+
+    await new Promise((resolve) => {
+      const proxy = { p: 0 };
+      gsap.to(proxy, {
+        p: 1,
+        duration: duration / speedMultiplier,
+        ease: 'power1.inOut',
+        onUpdate: () => {
+          const cur = el.getBoundingClientRect();
+          const rightClip = Math.max(0, 100 * (1 - proxy.p));
+          el.style.clipPath = `inset(0 ${rightClip.toFixed(2)}% 0 0)`;
+          const bx = cur.left + cur.width * proxy.p;
+          const by = cur.top + cur.height * 0.55 + Math.sin(proxy.p * Math.PI * 3) * 8;
+          brushPool.moveBrush(brush, bx, by);
+        },
+        onComplete: () => {
+          el.style.clipPath = 'inset(0 0% 0 0)';
+          resolve();
+        },
+      });
+    });
+
+    await brushPool.parkOffscreen(brush, 0.18 / speedMultiplier);
+    markLayerDone();
+  }
+
+  async function paintPortrait(myRunId) {
+    const polaroid = document.getElementById('hero-polaroid');
+    const sketch = document.getElementById('portrait-sketch');
+    const color = document.getElementById('portrait-color');
+    if (!polaroid || !sketch || !color) return;
+
+    // 1. Drop in the taped white print
+    await new Promise((resolve) => {
+      gsap.to(polaroid, {
+        opacity: 1,
+        y: 0,
+        rotation: -2.5,
+        duration: 0.45 / speedMultiplier,
+        ease: 'back.out(1.4)',
+        onComplete: resolve,
+      });
+    });
+    if (runId !== myRunId) return;
+
+    // 2. Brush in pencil sketch
+    const b1 = brushPool.acquire(3);
+    const r1 = sketch.getBoundingClientRect();
+    await brushPool.flyIn(b1, r1.left, r1.top + r1.height * 0.4, 0.14 / speedMultiplier);
+    sketch.style.visibility = 'visible';
+
+    await new Promise((resolve) => {
+      const proxy = { p: 0 };
+      gsap.to(proxy, {
+        p: 1,
+        duration: 0.55 / speedMultiplier,
+        ease: 'power1.inOut',
+        onUpdate: () => {
+          const cur = sketch.getBoundingClientRect();
+          sketch.style.clipPath = `inset(0 ${(100 * (1 - proxy.p)).toFixed(2)}% 0 0)`;
+          const bx = cur.left + cur.width * proxy.p;
+          const by = cur.top + cur.height * (0.3 + 0.35 * Math.sin(proxy.p * Math.PI * 4));
+          brushPool.moveBrush(b1, bx, by);
+        },
+        onComplete: () => {
+          sketch.style.clipPath = 'inset(0 0% 0 0)';
+          resolve();
+        },
+      });
+    });
+    await brushPool.parkOffscreen(b1, 0.14 / speedMultiplier);
+    markLayerDone();
+    if (runId !== myRunId) return;
+
+    // 3. Brush colour over the sketch
+    const b2 = brushPool.acquire(0);
+    const r2 = color.getBoundingClientRect();
+    await brushPool.flyIn(b2, r2.left, r2.top + r2.height * 0.5, 0.14 / speedMultiplier);
+    color.style.visibility = 'visible';
+
+    await new Promise((resolve) => {
+      const proxy = { p: 0 };
+      gsap.to(proxy, {
+        p: 1,
+        duration: 0.65 / speedMultiplier,
+        ease: 'power1.inOut',
+        onUpdate: () => {
+          const cur = color.getBoundingClientRect();
+          color.style.clipPath = `inset(0 ${(100 * (1 - proxy.p)).toFixed(2)}% 0 0)`;
+          const bx = cur.left + cur.width * proxy.p;
+          const by = cur.top + cur.height * (0.45 + 0.3 * Math.cos(proxy.p * Math.PI * 4));
+          brushPool.moveBrush(b2, bx, by);
+        },
+        onComplete: () => {
+          color.style.clipPath = 'inset(0 0% 0 0)';
+          resolve();
+        },
+      });
+    });
+    await brushPool.parkOffscreen(b2, 0.18 / speedMultiplier);
+    markLayerDone();
+  }
+
+  async function setupAndRun() {
+    runId++;
+    const myRunId = runId;
+
+    // Clear old ScrollTriggers
+    while (triggers.length) {
+      triggers.pop().kill();
+    }
+
+    // Prepare all letter headings (after fonts are ready)
+    await document.fonts.ready;
+    if (runId !== myRunId) return;
+
+    const letterHeadings = Array.from(document.querySelectorAll('[data-paint="letters"]'));
+    const preparedMap = new Map();
+    for (const h of letterHeadings) {
+      preparedMap.set(h, prepareLetterHeading(h));
+    }
+
+    // Hide all bands before painting
+    const allBands = Array.from(document.querySelectorAll('[data-paint="band"]'));
+    allBands.forEach(setBandHidden);
+
+    const projectsBg = document.querySelector('.projects-bg');
+    if (projectsBg) setBandHidden(projectsBg);
+
+    const polaroid = document.getElementById('hero-polaroid');
+    const sketch = document.getElementById('portrait-sketch');
+    const color = document.getElementById('portrait-color');
+    if (polaroid) gsap.set(polaroid, { opacity: 0, y: -28, rotation: -6 });
+    if (sketch) setBandHidden(sketch);
+    if (color) setBandHidden(color);
+
+    // Count total layers: letters + bands + projectsBg + 2 portrait layers
+    totalLayers =
+      allBands.length +
+      (projectsBg ? 1 : 0) +
+      (sketch ? 2 : 0) +
+      letterHeadings.reduce((acc, h) => acc + preparedMap.get(h).letterItems.length, 0);
+    doneLayers = 0;
+    updateProgress();
+
+    // Paint Hero immediately
+    const heroSection = document.getElementById('hero');
+    const navBands = Array.from(document.querySelectorAll('.topbar [data-paint="band"]'));
+    const heroHeadings = Array.from(heroSection.querySelectorAll('[data-paint="letters"]'));
+    const heroBands = Array.from(heroSection.querySelectorAll('[data-paint="band"]'));
+
+    Promise.all([
+      ...navBands.map((b, i) => paintBand(b, i % 5, 0.32)),
+      ...heroHeadings.map((h) =>
+        paintLetterHeading(preparedMap.get(h), brushPool, {
+          brushCount: Number(h.dataset.brushes) || 2,
+          speedMultiplier,
+          quick: false,
+          onLayerDone: markLayerDone,
+        })
+      ),
+      paintPortrait(myRunId),
+      (async () => {
+        for (let i = 0; i < heroBands.length; i++) {
+          if (runId !== myRunId) return;
+          await paintBand(heroBands[i], (i + 1) % 5, 0.34);
+        }
+      })(),
+    ]);
+
+    // Scroll-triggered sections at 80% viewport
+    const sections = ['projects', 'sketch', 'journey', 'contact'];
+    sections.forEach((secName) => {
+      const sec = document.querySelector(`[data-section="${secName}"]`);
+      if (!sec) return;
+      let started = false;
+
+      const st = ScrollTrigger.create({
+        trigger: sec,
+        start: 'top 80%',
+        onEnter: async () => {
+          if (started || runId !== myRunId) return;
+          started = true;
+
+          // If burgundy projects section, brush background across first
+          if (secName === 'projects' && projectsBg) {
+            await paintBand(projectsBg, 0, 0.55);
+            if (runId !== myRunId) return;
+          }
+
+          const secHeadings = Array.from(sec.querySelectorAll('[data-paint="letters"]'));
+          const secBands = Array.from(sec.querySelectorAll('[data-paint="band"]'));
+
+          await Promise.all([
+            ...secHeadings.map((h) =>
+              paintLetterHeading(preparedMap.get(h), brushPool, {
+                brushCount: Number(h.dataset.brushes) || 3,
+                speedMultiplier,
+                quick: true,
+                onLayerDone: markLayerDone,
+              })
+            ),
+            (async () => {
+              for (let i = 0; i < secBands.length; i++) {
+                if (runId !== myRunId) return;
+                await paintBand(secBands[i], i % 5, 0.34);
+              }
+            })(),
+          ]);
+
+          if (secName === 'contact' && runId === myRunId) {
+            brushPool.convergeToDock(finalDock);
+          }
+        },
+      });
+      triggers.push(st);
+    });
+
+    ScrollTrigger.refresh();
+
+    // Film mode: slow smooth auto-scroll down the page
+    if (isFilmMode) {
+      setTimeout(() => {
+        if (runId !== myRunId) return;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        lenis.scrollTo(maxScroll, {
+          duration: 14 / speedMultiplier,
+          easing: (t) => t,
+        });
+      }, 1600 / speedMultiplier);
+    }
+  }
+
+  if (hudSpeedBtn) {
+    hudSpeedBtn.addEventListener('click', () => {
+      speedMultiplier = speedMultiplier === 1 ? 2 : 1;
+      hudSpeedBtn.textContent = `${speedMultiplier}x`;
+    });
+  }
+
+  function replayAll() {
+    lenis.scrollTo(0, { immediate: true });
+    setupAndRun();
+  }
+
+  if (hudReplayBtn) hudReplayBtn.addEventListener('click', replayAll);
+  if (replayCardBtn) replayCardBtn.addEventListener('click', replayAll);
+
+  setupAndRun();
+}
