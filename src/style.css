@@ -774,10 +774,34 @@ a {
   gap: 12px;
 }
 
-.final-brush-dock {
-  width: 140px;
-  height: 54px;
+.final-agent-dock {
+  min-width: 196px;
+  height: 44px;
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agent-dock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.agent-dock-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border-soft);
+  background: rgba(7, 13, 11, 0.8);
+  display: grid;
+  place-items: center;
 }
 
 .back-to-top {
@@ -803,23 +827,100 @@ a {
   pointer-events: none;
 }
 
-/* Brush Stage */
-.brush-stage {
+/* Multiplayer AI Agent Stage */
+.agent-stage {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 60;
 }
 
-.paint-brush {
+.agent-cursor {
   position: fixed;
   top: 0;
   left: 0;
-  width: 56px;
-  height: 56px;
+  display: inline-flex;
+  align-items: flex-start;
   pointer-events: none;
   will-change: transform, opacity;
   transform-origin: 0px 0px;
+}
+
+.agent-pointer {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+
+.agent-pill {
+  margin-left: -4px;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: rgba(7, 13, 11, 0.92);
+  border: 1px solid var(--agent-color, var(--emerald));
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.agent-glyph {
+  display: inline-flex;
+  align-items: center;
+  color: var(--agent-color, var(--emerald));
+}
+
+.agent-cursor.is-idle .agent-pointer {
+  opacity: 0.35;
+}
+
+.agent-cursor.is-idle .agent-pill {
+  padding: 2px 6px;
+  font-size: 9px;
+  background: rgba(14, 26, 21, 0.85);
+}
+
+.agent-trail-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Scan-line + pixel/glitch leading edge */
+.scan-line-fx {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--gold), var(--emerald));
+  box-shadow: 0 0 10px var(--emerald), 0 0 4px var(--gold);
+  pointer-events: none;
+  z-index: 59;
+  will-change: transform, opacity;
+}
+
+.scan-glitch-px {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+  pointer-events: none;
+  z-index: 59;
+  will-change: transform, opacity;
 }
 
 /* Floating HUD Pill */
@@ -917,7 +1018,7 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brush-stage,
+  .agent-stage,
   .hud-pill,
   body::before {
     display: none !important;

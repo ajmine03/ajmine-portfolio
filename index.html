@@ -406,36 +406,26 @@
           </div>
 
           <div class="back-to-top-wrap">
-            <div id="final-brush-dock" class="final-brush-dock" aria-hidden="true"></div>
+            <div id="final-agent-dock" class="final-agent-dock" aria-hidden="true"></div>
             <a href="#top" class="back-to-top paint-band" data-paint="band">Back to top ↑</a>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- SVG Turbulence filter -->
-    <svg class="svg-defs" width="0" height="0" aria-hidden="true">
-      <defs>
-        <filter id="wet-edge" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </defs>
-    </svg>
-
-    <!-- Floating Brush Stage (Phase 2 replaces with AI agents) -->
-    <div id="brush-stage" class="brush-stage" aria-hidden="true"></div>
+    <!-- Floating AI Agent Stage -->
+    <div id="agent-stage" class="agent-stage" aria-hidden="true"></div>
 
     <!-- Bottom Floating Progress Pill -->
     <div class="hud-pill" id="hud-pill" role="status" aria-live="polite">
-      <span class="hud-brushes" id="hud-brushes">5 brushes painting</span>
+      <span class="hud-agents" id="hud-agents">0 agents building</span>
       <span class="hud-layers" id="hud-layers">0 / 0 layers</span>
       <div class="hud-bar">
         <div class="hud-bar-fill" id="hud-bar-fill"></div>
       </div>
-      <span class="hud-state" id="hud-state">PAINTING</span>
+      <span class="hud-state" id="hud-state">WAITING</span>
       <button type="button" class="hud-btn" id="hud-speed" title="Toggle speed">1x</button>
-      <button type="button" class="hud-btn" id="hud-replay" title="Replay animation">↻</button>
+      <button type="button" class="hud-btn" id="hud-replay" title="Replay build">↻</button>
     </div>
 
     <script type="module" src="/src/main.js"></script>

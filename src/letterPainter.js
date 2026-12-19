@@ -215,7 +215,7 @@ export function prepareLetterHeading(el) {
   return { el, svg, letterItems };
 }
 
-export async function paintLetterHeading(prepared, brushPool, {
+export async function paintLetterHeading(prepared, agentPool, {
   brushCount = 2,
   speedMultiplier = 1,
   quick = false,
@@ -224,15 +224,14 @@ export async function paintLetterHeading(prepared, brushPool, {
   const { el, letterItems } = prepared;
   if (!letterItems.length) return;
 
-  const brushes = [];
+  const agents = [];
   for (let i = 0; i < Math.min(brushCount, letterItems.length); i++) {
-    brushes.push(brushPool.acquire(i % 5));
+    agents.push(agentPool.acquire(i % 5));
   }
 
-  const hostRect = el.getBoundingClientRect();
   let nextIdx = 0;
 
-  async function worker(brush) {
+  async function worker(agent) {
     while (nextIdx < letterItems.length) {
       const idx = nextIdx++;
       const item = letterItems[idx];
@@ -245,7 +244,7 @@ export async function paintLetterHeading(prepared, brushPool, {
         const sx = rect.left + startPt.x;
         const sy = rect.top + startPt.y;
 
-        await brushPool.flyIn(brush, sx, sy, (quick ? 0.04 : 0.07) / speedMultiplier);
+        await agentPool.flyIn(agent, sx, sy, (quick ? 0.04 : 0.07) / speedMultiplier);
 
         await new Promise((resolve) => {
           const proxy = { p: 0 };
@@ -257,7 +256,7 @@ export async function paintLetterHeading(prepared, brushPool, {
               const curRect = el.getBoundingClientRect();
               s.path.style.strokeDashoffset = `${len * (1 - proxy.p)}`;
               const pt = s.path.getPointAtLength(len * proxy.p);
-              brushPool.moveBrush(brush, curRect.left + pt.x, curRect.top + pt.y);
+              agentPool.moveBrush(agent, curRect.left + pt.x, curRect.top + pt.y);
             },
             onComplete: resolve,
           });
@@ -272,10 +271,8 @@ export async function paintLetterHeading(prepared, brushPool, {
 
       if (onLayerDone) onLayerDone();
     }
-    await brushPool.parkOffscreen(brush, 0.22 / speedMultiplier);
+    await agentPool.parkOffscreen(agent, 0.22 / speedMultiplier);
   }
 
-  await Promise.all(brushes.map((b) => worker(b)));
-  // Ensure hostRect reference doesn't lint unused
-  void hostRect;
+  await Promise.all(agents.map((a) => worker(a)));
 }
