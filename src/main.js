@@ -4,8 +4,26 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { AgentPool } from './agents.js';
 import { prepareLetterHeading, buildLetterHeading } from './letterBuilder.js';
+import githubStats from './github.json';
 
 gsap.registerPlugin(ScrollTrigger);
+
+// Hydrate hero stats from build-time GitHub JSON with safe fallbacks
+function hydrateGithubStats() {
+  const publicRepos = Number(githubStats?.publicRepos) > 0 ? Number(githubStats.publicRepos) : 30;
+  const mergedPrs = Number(githubStats?.mergedPrs) >= 0 ? Number(githubStats.mergedPrs) : 14;
+  const reposEl = document.getElementById('stat-public-repos');
+  const prsEl = document.getElementById('stat-merged-prs');
+  if (reposEl) {
+    reposEl.setAttribute('data-count-to', String(publicRepos));
+    reposEl.textContent = String(publicRepos);
+  }
+  if (prsEl) {
+    prsEl.setAttribute('data-count-to', String(mergedPrs));
+    prsEl.textContent = String(mergedPrs);
+  }
+}
+hydrateGithubStats();
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isFilmMode = new URLSearchParams(window.location.search).has('film');

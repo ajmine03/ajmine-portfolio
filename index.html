@@ -133,21 +133,21 @@
           <!-- Right column: terminal readout stats -->
           <div class="hero-right">
             <div class="stat-row build-band" data-build="band">
-              <span class="stat-key">repos:</span>
-              <span class="stat-num" data-count-to="35">35</span>
+              <span class="stat-key">public_repos:</span>
+              <span class="stat-num" id="stat-public-repos" data-count-to="30">30</span>
               <span class="stat-note">shipped on GitHub</span>
+            </div>
+
+            <div class="stat-row build-band" data-build="band">
+              <span class="stat-key">merged_prs:</span>
+              <span class="stat-num" id="stat-merged-prs" data-count-to="14">14</span>
+              <span class="stat-note">across team &amp; open-source repos</span>
             </div>
 
             <div class="stat-row build-band" data-build="band">
               <span class="stat-key">ctf_rank:</span>
               <span class="stat-num" data-count-to="87">87</span>
               <span class="stat-note">BCS CTF 2026</span>
-            </div>
-
-            <div class="stat-row build-band" data-build="band">
-              <span class="stat-key">core_systems:</span>
-              <span class="stat-num" data-count-to="4">4</span>
-              <span class="stat-note">AI, IoT &amp; security</span>
             </div>
           </div>
         </div>
@@ -156,14 +156,14 @@
         <div class="git-strip build-band" data-build="band" aria-hidden="true">
           <span class="git-prompt">$ git log --oneline -3</span>
           <div class="git-entries">
-            <span><b class="git-hash">a1b9c2f</b> 2026 International AI Builders Congress Finalist (Team HydraX)</span>
-            <span><b class="git-hash">e4f0d8a</b> 2026 Cyber Security Centre, DIU &amp; BCS CTF 2026 #87</span>
-            <span><b class="git-hash">7c3e1b9</b> 2025 B.Sc. in CSE @ Daffodil International University</span>
+            <span><b class="git-hash">f04b12c</b> 2026 Open-source: merged PR to TackleCast (Linux support)</span>
+            <span><b class="git-hash">a1b9c2f</b> 2026 Team projects: ChronicAI &amp; GetMediBD</span>
+            <span><b class="git-hash">e4f0d8a</b> 2026 BCS CTF 2026 rank #87 · Cyber Security Centre, DIU</span>
           </div>
         </div>
       </section>
 
-      <!-- SECTION 01: PROJECTS (Solid Deep Emerald Block) -->
+      <!-- SECTION 01: PROJECTS (Solid Deep Emerald Block, 3 cols x 2 rows) -->
       <section class="projects-section" id="projects" data-section="projects">
         <div class="projects-bg" aria-hidden="true"></div>
         <div class="section-inner">
@@ -182,7 +182,7 @@
             <a
               href="https://github.com/ajmine03/LINA"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
               class="project-card build-band"
               data-build="band"
             >
@@ -192,11 +192,7 @@
               <span class="corner corner-br" aria-hidden="true"></span>
               <span class="card-glitch-sweep" aria-hidden="true"></span>
               <div class="card-winbar" aria-hidden="true">
-                <div class="win-dots">
-                  <span class="dot-r"></span>
-                  <span class="dot-y"></span>
-                  <span class="dot-g"></span>
-                </div>
+                <div class="win-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
                 <span class="win-file">lina.sh</span>
               </div>
               <div class="project-mockup" aria-hidden="true">
@@ -216,20 +212,20 @@
               </div>
               <div class="project-meta">
                 <span class="project-num">01</span>
-                <span class="status-chip">AI · SECURITY</span>
+                <span class="status-chip">AI / SECURITY · 2026</span>
               </div>
               <h3 class="project-title">LINA</h3>
               <p class="project-desc">
-                Local-first terminal AI security testing agent &amp; Linux assistant powered by Ollama with human-in-the-loop approval.
+                Local-first terminal AI security testing agent &amp; Linux assistant powered by Ollama, with human-in-the-loop approval.
               </p>
               <span class="build-ok-tag" aria-hidden="true">// build ok</span>
             </a>
 
-            <!-- Card 02: LEDGER-ZERO -->
+            <!-- Card 02: CHRONICAI -->
             <a
-              href="https://github.com/ajmine03/LEDGER-ZERO"
+              href="https://github.com/Naim-006/ChronicAi"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
               class="project-card build-band"
               data-build="band"
             >
@@ -239,11 +235,145 @@
               <span class="corner corner-br" aria-hidden="true"></span>
               <span class="card-glitch-sweep" aria-hidden="true"></span>
               <div class="card-winbar" aria-hidden="true">
-                <div class="win-dots">
-                  <span class="dot-r"></span>
-                  <span class="dot-y"></span>
-                  <span class="dot-g"></span>
-                </div>
+                <div class="win-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+                <span class="win-file">chronicai.ts</span>
+              </div>
+              <div class="project-mockup" aria-hidden="true">
+                <svg viewBox="0 0 280 140" fill="none" stroke-width="1.3">
+                  <!-- Sidebar -->
+                  <rect x="12" y="12" width="52" height="116" rx="4" stroke="#E2B24C" stroke-opacity="0.65" />
+                  <path d="M22 30h32M22 46h28M22 62h30M22 78h24" stroke="#14A06A" stroke-linecap="round" />
+                  <!-- Live queue list -->
+                  <rect x="74" y="12" width="90" height="50" rx="4" stroke="#14A06A" />
+                  <text x="82" y="26" fill="#E2B24C" font-family="JetBrains Mono, monospace" font-size="7">LIVE QUEUE</text>
+                  <path d="M82 38h68M82 48h52" stroke="#E9E3CF" stroke-opacity="0.7" stroke-linecap="round" />
+                  <!-- Alert box -->
+                  <rect x="174" y="12" width="94" height="50" rx="4" stroke="#E2B24C" stroke-opacity="0.7" />
+                  <text x="184" y="26" fill="#14A06A" font-family="JetBrains Mono, monospace" font-size="7">DOCTOR PORTAL</text>
+                  <path d="M184 40h60M184 50h40" stroke="#7E948B" stroke-linecap="round" />
+                  <!-- Patient table -->
+                  <rect x="74" y="70" width="194" height="58" rx="4" stroke="#E2B24C" stroke-opacity="0.55" />
+                  <line x1="74" y1="88" x2="268" y2="88" stroke="#E2B24C" stroke-opacity="0.35" />
+                  <path d="M84 80h168M84 100h42M140 100h56M212 100h40M84 114h48M140 114h62M212 114h34" stroke="#7E948B" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div class="project-meta">
+                <span class="project-num">02</span>
+                <span class="status-chip">HEALTH / AI · 2026</span>
+              </div>
+              <h3 class="project-title">CHRONICAI</h3>
+              <p class="project-desc">
+                AI healthcare app with doctor and patient portals. Finalist at the International AI Builders Congress 2026 (Team HydraX).
+              </p>
+              <span class="team-note">team project · my part: doctor portal, login, landing UI</span>
+              <span class="build-ok-tag" aria-hidden="true">// build ok</span>
+            </a>
+
+            <!-- Card 03: CYBERSECURITY WRITEUPS -->
+            <a
+              href="https://github.com/ajmine03/CyberSecurityWriteUPs"
+              target="_blank"
+              rel="noopener"
+              class="project-card build-band"
+              data-build="band"
+            >
+              <span class="corner corner-tl" aria-hidden="true"></span>
+              <span class="corner corner-tr" aria-hidden="true"></span>
+              <span class="corner corner-bl" aria-hidden="true"></span>
+              <span class="corner corner-br" aria-hidden="true"></span>
+              <span class="card-glitch-sweep" aria-hidden="true"></span>
+              <div class="card-winbar" aria-hidden="true">
+                <div class="win-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+                <span class="win-file">writeups.md</span>
+              </div>
+              <div class="project-mockup" aria-hidden="true">
+                <svg viewBox="0 0 280 140" fill="none" stroke-width="1.3">
+                  <rect x="12" y="10" width="166" height="120" rx="5" stroke="#14A06A" />
+                  <text x="22" y="30" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="8">$ cat solve.txt</text>
+                  <text x="22" y="50" fill="#E2B24C" font-family="JetBrains Mono, monospace" font-size="9">flag{cpts_notes}</text>
+                  <path d="M22 70h128M22 86h104M22 102h136" stroke="#7E948B" stroke-linecap="round" />
+                  <rect x="188" y="10" width="80" height="120" rx="5" stroke="#E2B24C" stroke-opacity="0.7" />
+                  <text x="198" y="28" fill="#E2B24C" font-family="JetBrains Mono, monospace" font-size="7.5">NOTES</text>
+                  <text x="198" y="48" fill="#14A06A" font-family="JetBrains Mono, monospace" font-size="7.5">- CTF/</text>
+                  <text x="198" y="66" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="7.5">- HTB/</text>
+                  <text x="198" y="84" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="7.5">- THM/</text>
+                  <text x="198" y="102" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="7.5">- cmds</text>
+                </svg>
+              </div>
+              <div class="project-meta">
+                <span class="project-num">03</span>
+                <span class="status-chip">CTF / SECURITY · 2026</span>
+              </div>
+              <h3 class="project-title">CYBERSECURITY WRITEUPS</h3>
+              <p class="project-desc">
+                CTF, Hack The Box and TryHackMe write-ups with pentest cheatsheets and a live docs site.
+              </p>
+              <span class="build-ok-tag" aria-hidden="true">// build ok</span>
+            </a>
+
+            <!-- Card 04: GETMEDIBD -->
+            <a
+              href="https://github.com/Naim-006/GetMediBD"
+              target="_blank"
+              rel="noopener"
+              class="project-card build-band"
+              data-build="band"
+            >
+              <span class="corner corner-tl" aria-hidden="true"></span>
+              <span class="corner corner-tr" aria-hidden="true"></span>
+              <span class="corner corner-bl" aria-hidden="true"></span>
+              <span class="corner corner-br" aria-hidden="true"></span>
+              <span class="card-glitch-sweep" aria-hidden="true"></span>
+              <div class="card-winbar" aria-hidden="true">
+                <div class="win-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+                <span class="win-file">getmedibd.java</span>
+              </div>
+              <div class="project-mockup" aria-hidden="true">
+                <svg viewBox="0 0 280 140" fill="none" stroke-width="1.3">
+                  <!-- Phone frame -->
+                  <rect x="92" y="8" width="96" height="124" rx="12" stroke="#E2B24C" stroke-opacity="0.8" />
+                  <line x1="126" y1="16" x2="154" y2="16" stroke="#7E948B" stroke-linecap="round" />
+                  <!-- Medicine list -->
+                  <rect x="104" y="28" width="72" height="16" rx="3" stroke="#14A06A" />
+                  <rect x="104" y="50" width="72" height="16" rx="3" stroke="#14A06A" stroke-opacity="0.7" />
+                  <rect x="104" y="72" width="72" height="16" rx="3" stroke="#7E948B" />
+                  <!-- Scan button -->
+                  <rect x="104" y="98" width="72" height="22" rx="11" stroke="#E2B24C" fill="#0A4F36" fill-opacity="0.45" />
+                  <text x="140" y="112" text-anchor="middle" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="7.5">SCAN OCR</text>
+                  <!-- Portal labels -->
+                  <text x="20" y="42" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="7.5">customer</text>
+                  <text x="20" y="64" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="7.5">pharmacy</text>
+                  <text x="204" y="42" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="7.5">rider</text>
+                  <text x="204" y="64" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="7.5">admin</text>
+                </svg>
+              </div>
+              <div class="project-meta">
+                <span class="project-num">04</span>
+                <span class="status-chip">HEALTH / MOBILE · 2026</span>
+              </div>
+              <h3 class="project-title">GETMEDIBD</h3>
+              <p class="project-desc">
+                Medicine delivery app with customer, pharmacy, rider and admin portals, plus OCR for scanning.
+              </p>
+              <span class="team-note">team project · my part: UI/UX + OCR wiring</span>
+              <span class="build-ok-tag" aria-hidden="true">// build ok</span>
+            </a>
+
+            <!-- Card 05: LEDGER-ZERO -->
+            <a
+              href="https://github.com/ajmine03/LEDGER-ZERO"
+              target="_blank"
+              rel="noopener"
+              class="project-card build-band"
+              data-build="band"
+            >
+              <span class="corner corner-tl" aria-hidden="true"></span>
+              <span class="corner corner-tr" aria-hidden="true"></span>
+              <span class="corner corner-bl" aria-hidden="true"></span>
+              <span class="corner corner-br" aria-hidden="true"></span>
+              <span class="card-glitch-sweep" aria-hidden="true"></span>
+              <div class="card-winbar" aria-hidden="true">
+                <div class="win-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
                 <span class="win-file">ledger-zero.ts</span>
               </div>
               <div class="project-mockup" aria-hidden="true">
@@ -264,8 +394,8 @@
                 </svg>
               </div>
               <div class="project-meta">
-                <span class="project-num">02</span>
-                <span class="status-chip">FINTECH · AI</span>
+                <span class="project-num">05</span>
+                <span class="status-chip">FINTECH / AI · 2026</span>
               </div>
               <h3 class="project-title">LEDGER-ZERO</h3>
               <p class="project-desc">
@@ -274,11 +404,11 @@
               <span class="build-ok-tag" aria-hidden="true">// build ok</span>
             </a>
 
-            <!-- Card 03: ESP32 Motion Alert -->
+            <!-- Card 06: TACKLECAST -->
             <a
-              href="https://github.com/ajmine03/esp32-ultrasonic-motion-alert"
+              href="https://github.com/SaltedByte/TackleCast"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
               class="project-card build-band"
               data-build="band"
             >
@@ -288,39 +418,45 @@
               <span class="corner corner-br" aria-hidden="true"></span>
               <span class="card-glitch-sweep" aria-hidden="true"></span>
               <div class="card-winbar" aria-hidden="true">
-                <div class="win-dots">
-                  <span class="dot-r"></span>
-                  <span class="dot-y"></span>
-                  <span class="dot-g"></span>
-                </div>
-                <span class="win-file">esp32_motion.c</span>
+                <div class="win-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+                <span class="win-file">tacklecast.rs</span>
               </div>
               <div class="project-mockup" aria-hidden="true">
-                <svg viewBox="0 0 280 140" fill="none" stroke-width="1.3">
-                  <rect x="16" y="38" width="66" height="64" rx="5" stroke="#E2B24C" stroke-opacity="0.75" />
-                  <circle cx="36" cy="60" r="10" stroke="#14A06A" />
-                  <circle cx="62" cy="60" r="10" stroke="#14A06A" />
-                  <text x="49" y="90" text-anchor="middle" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="7.5">HC-SR04</text>
-                  <path d="M82 70h32" stroke="#E2B24C" />
-                  <rect x="114" y="30" width="68" height="80" rx="5" stroke="#14A06A" fill="#0A4F36" fill-opacity="0.28" />
-                  <text x="148" y="54" text-anchor="middle" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="8.5">ESP32</text>
-                  <path d="M126 68h44M126 80h36M126 92h26" stroke="#E2B24C" stroke-opacity="0.65" stroke-linecap="round" />
-                  <path d="M182 70h26" stroke="#E2B24C" />
-                  <path d="M214 52c10 10 10 26 0 36" stroke="#14A06A" stroke-linecap="round" />
-                  <path d="M226 42c16 16 16 40 0 56" stroke="#E2B24C" stroke-linecap="round" />
-                  <path d="M238 32c22 22 22 54 0 76" stroke="#14A06A" stroke-opacity="0.6" stroke-linecap="round" />
+                <svg viewBox="0 0 280 140" fill="none" stroke-width="1.5">
+                  <!-- Main branch line -->
+                  <line x1="28" y1="42" x2="252" y2="42" stroke="#14A06A" />
+                  <!-- Feature branch curve -->
+                  <path d="M72 42 C96 42, 96 90, 120 90 L166 90 C190 90, 190 42, 214 42" stroke="#E2B24C" />
+                  <circle cx="42" cy="42" r="5" fill="#14A06A" />
+                  <circle cx="72" cy="42" r="5" fill="#14A06A" />
+                  <circle cx="122" cy="90" r="5" fill="#E2B24C" />
+                  <circle cx="164" cy="90" r="5" fill="#E2B24C" />
+                  <circle cx="214" cy="42" r="6" fill="#E2B24C" stroke="#14A06A" stroke-width="2" />
+                  <circle cx="242" cy="42" r="5" fill="#14A06A" />
+                  <!-- Merged badge -->
+                  <rect x="94" y="106" width="92" height="22" rx="11" stroke="#E2B24C" fill="#0A4F36" fill-opacity="0.5" />
+                  <text x="140" y="120" text-anchor="middle" fill="#E2B24C" font-family="JetBrains Mono, monospace" font-size="8.5">MERGED PR</text>
+                  <text x="28" y="26" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="8">main · v4l2 + pipewire</text>
                 </svg>
               </div>
               <div class="project-meta">
-                <span class="project-num">03</span>
-                <span class="status-chip">EMBEDDED · C</span>
+                <span class="project-num">06</span>
+                <span class="status-chip status-chip--gold">MERGED PR</span>
               </div>
-              <h3 class="project-title">ESP32 MOTION ALERT</h3>
+              <h3 class="project-title">TACKLECAST</h3>
               <p class="project-desc">
-                Wireless ESP32 + HC-SR04 ultrasonic motion detector streaming 22.05kHz PCM audio via Bluetooth A2DP or Wi-Fi UDP.
+                Merged my pull request: Linux support (V4L2 + PipeWire/ALSA) and a PS4 audio channel fix.
               </p>
               <span class="build-ok-tag" aria-hidden="true">// build ok</span>
             </a>
+          </div>
+
+          <!-- More work row -->
+          <div class="more-work build-band" data-build="band">
+            <span class="more-work-label">More work:</span>
+            <a href="https://github.com/ajmine03/esp32-ultrasonic-motion-alert" target="_blank" rel="noopener">ESP32 MOTION ALERT ↗</a>
+            <a href="https://github.com/ajmine03/Nmap_AdvancedUI" target="_blank" rel="noopener">Nmap_AdvancedUI ↗</a>
+            <a href="https://github.com/ajmine03/cp-helper-vscode" target="_blank" rel="noopener">cp-helper-vscode ↗</a>
           </div>
         </div>
       </section>
@@ -361,7 +497,7 @@
         </div>
       </section>
 
-      <!-- SECTION 03: JOURNEY (Dark Terminal Log) -->
+      <!-- SECTION 03: JOURNEY (Dark Terminal Log, 6 lines) -->
       <section class="journey-section" id="journey" data-section="journey">
         <div class="section-inner">
           <p class="eyebrow build-band" data-build="band">— 03 / JOURNEY</p>
@@ -375,25 +511,37 @@
               <li class="terminal-row build-band" data-build="band">
                 <span class="term-year">[2026]</span>
                 <div class="term-body">
-                  <strong>International AI Builders Congress Finalist:</strong> Team HydraX (ChronicAI under HealthSphere AI), selected among 1,124 teams.
+                  <strong>Open-source:</strong> merged PR to TackleCast, Linux support (V4L2 + PipeWire/ALSA).
                 </div>
               </li>
               <li class="terminal-row build-band" data-build="band">
                 <span class="term-year">[2026]</span>
                 <div class="term-body">
-                  <strong>Cyber Security Centre, DIU &amp; CTFs:</strong> Member at DIU CSC; Global Rank #87 in BCS CTF 2026; TryHackMe Cyber Security 101 &amp; BDSec CTF.
+                  <strong>Team projects:</strong> ChronicAI and GetMediBD, UI/UX, doctor/customer portals, OCR wiring.
                 </div>
               </li>
               <li class="terminal-row build-band" data-build="band">
                 <span class="term-year">[2026]</span>
                 <div class="term-body">
-                  <strong>Open-Source Systems &amp; Tooling:</strong> Shipped LINA, LEDGER-ZERO, ESP32 Motion Alert, Nmap TUI, FocusFlow, &amp; CP Helper VS Code extension.
+                  <strong>AI Builders Congress Finalist:</strong> Team HydraX (ChronicAI), selected among 1,124 teams.
+                </div>
+              </li>
+              <li class="terminal-row build-band" data-build="band">
+                <span class="term-year">[2026]</span>
+                <div class="term-body">
+                  <strong>Cyber Security Centre, DIU &amp; CTFs:</strong> BCS CTF 2026 rank #87, TryHackMe CS 101 &amp; BDSec CTF.
+                </div>
+              </li>
+              <li class="terminal-row build-band" data-build="band">
+                <span class="term-year">[2026]</span>
+                <div class="term-body">
+                  <strong>Open-Source Systems:</strong> LINA, LEDGER-ZERO, Nmap TUI, FocusFlow &amp; CP Helper VS Code extension.
                 </div>
               </li>
               <li class="terminal-row build-band" data-build="band">
                 <span class="term-year">[2025]</span>
                 <div class="term-body">
-                  <strong>B.Sc. in Computer Science &amp; Engineering:</strong> Daffodil International University (2025–2029), building fundamentals in C, C++, Python &amp; Security.<span class="term-cursor" aria-hidden="true"></span>
+                  <strong>B.Sc. in CSE:</strong> Daffodil International University (2025–2029) · C, C++, Python &amp; Security.<span class="term-cursor" aria-hidden="true"></span>
                 </div>
               </li>
             </ul>
@@ -414,7 +562,7 @@
               <a
                 href="https://github.com/ajmine03"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener"
                 class="contact-row build-band"
                 data-build="band"
               >
@@ -425,7 +573,7 @@
               <a
                 href="https://www.linkedin.com/in/ajmin3/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener"
                 class="contact-row build-band"
                 data-build="band"
               >
@@ -436,12 +584,23 @@
               <a
                 href="https://tryhackme.com/p/ajmin3"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener"
                 class="contact-row build-band"
                 data-build="band"
               >
                 <span class="contact-k">TRYHACKME</span>
                 <span class="contact-v">tryhackme.com/p/ajmin3</span>
+                <span class="contact-arrow">→</span>
+              </a>
+              <a
+                href="https://leetcode.com/u/ajmine_/"
+                target="_blank"
+                rel="noopener"
+                class="contact-row build-band"
+                data-build="band"
+              >
+                <span class="contact-k">LEETCODE</span>
+                <span class="contact-v">leetcode.com/u/ajmine_</span>
                 <span class="contact-arrow">→</span>
               </a>
             </div>

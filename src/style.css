@@ -800,6 +800,61 @@ a {
   font-size: 10px;
 }
 
+.status-chip--gold {
+  border-color: rgba(226, 178, 76, 0.55);
+  background: rgba(226, 178, 76, 0.14);
+  color: var(--gold);
+}
+
+.team-note {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  border-top: 1px dashed var(--border-soft);
+  padding-top: 8px;
+}
+
+.more-work {
+  margin-top: 28px;
+  padding: 14px 18px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: rgba(7, 13, 11, 0.5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.more-work-label {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.more-work a {
+  color: var(--muted);
+  transition: color 0.18s ease;
+}
+
+.more-work a:hover,
+.more-work a:focus-visible {
+  color: var(--gold);
+}
+
+.project-card:focus-visible,
+.contact-row:focus-visible,
+.pill-btn:focus-visible,
+.cmd-chip:focus-visible,
+.hud-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .project-title {
   margin: 0;
   font-family: var(--font-display);
