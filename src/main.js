@@ -3,40 +3,263 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { AgentPool } from './agents.js';
-import { prepareLetterHeading, paintLetterHeading } from './letterPainter.js';
+import { prepareLetterHeading, buildLetterHeading } from './letterBuilder.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isFilmMode = new URLSearchParams(window.location.search).has('film');
-
 const SCRAMBLE_CHARS = '01ABCDEF#▒▓░';
 
-// Interactive "From sketch. To live." slider
+// Live UTC+6 clock in top status bar
+function initClock() {
+  const el = document.getElementById('status-clock');
+  if (!el) return;
+  const update = () => {
+    const now = new Date();
+    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+    const dhaka = new Date(utcMs + 6 * 3600000);
+    const pad = (n) => String(n).padStart(2, '0');
+    el.textContent = `UTC+6 ${pad(dhaka.getHours())}:${pad(dhaka.getMinutes())}:${pad(dhaka.getSeconds())}`;
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+// Interactive "From prompt. To live." slider
 function initCompareSlider() {
   const range = document.getElementById('compare-range');
-  const sketchLayer = document.getElementById('compare-sketch-layer');
+  const scanLayer = document.getElementById('compare-scan-layer');
   const divider = document.getElementById('compare-divider');
-  if (!range || !sketchLayer || !divider) return;
+  if (!range || !scanLayer || !divider) return;
 
   const update = (val) => {
     const pct = Math.max(0, Math.min(100, Number(val)));
-    sketchLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    scanLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
     divider.style.left = `${pct}%`;
   };
   range.addEventListener('input', (e) => update(e.target.value));
   update(50);
 }
 
-initCompareSlider();
+// Typing cycle under Hero role label
+function initTypingLine() {
+  const el = document.getElementById('typing-text');
+  if (!el || prefersReducedMotion) return;
+  const roles = ['CTF player', 'AI agent builder', 'embedded & IoT', 'open-source tools'];
+  let idx = 0;
+  let pos = roles[0].length;
+  let deleting = true;
 
-if (prefersReducedMotion) {
-  document.documentElement.classList.add('reduced-motion');
-} else {
-  initCodeRain();
-  initBuildExperience();
+  setInterval(() => {
+    const word = roles[idx];
+    if (deleting) {
+      pos--;
+      if (pos <= 0) {
+        deleting = false;
+        idx = (idx + 1) % roles.length;
+      }
+    } else {
+      pos++;
+      if (pos >= word.length) {
+        deleting = true;
+      }
+    }
+    el.textContent = roles[idx].slice(0, Math.max(0, pos));
+  }, 115);
 }
 
+// Boot sequence overlay (1.5s max, skippable, once per session)
+function runBootSequence() {
+  const overlay = document.getElementById('boot-overlay');
+  const linesEl = document.getElementById('boot-lines');
+  if (!overlay || !linesEl || prefersReducedMotion) {
+    if (overlay) overlay.remove();
+    return Promise.resolve();
+  }
+
+  let alreadyBooted = false;
+  try {
+    alreadyBooted = sessionStorage.getItem('ajmine_booted') === '1';
+  } catch {
+    alreadyBooted = false;
+  }
+
+  if (alreadyBooted) {
+    overlay.remove();
+    return Promise.resolve();
+  }
+
+  try {
+    sessionStorage.setItem('ajmine_booted', '1');
+  } catch {
+    // ignore storage errors
+  }
+
+  const lines = [
+    '> init agents ... <span class="boot-line-ok">ok</span>',
+    '> loading portfolio.tsx ... <span class="boot-line-ok">ok</span>',
+    '> auth: ajmine03 ... <span class="boot-line-ok">granted</span>',
+    '> status: bcs_ctf_2026 rank #87 ... <span class="boot-line-ok">verified</span>',
+    '> starting build stream ...',
+  ];
+
+  return new Promise((resolve) => {
+    let finished = false;
+    const timers = [];
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      timers.forEach((t) => clearTimeout(t));
+      window.removeEventListener('keydown', finish);
+      overlay.removeEventListener('click', finish);
+      overlay.classList.add('is-hidden');
+      setTimeout(() => {
+        overlay.remove();
+        resolve();
+      }, 280);
+    };
+
+    window.addEventListener('keydown', finish, { once: true });
+    overlay.addEventListener('click', finish, { once: true });
+
+    lines.forEach((html, i) => {
+      timers.push(
+        setTimeout(() => {
+          const row = document.createElement('div');
+          row.innerHTML = html;
+          linesEl.appendChild(row);
+        }, i * 210)
+      );
+    });
+
+    timers.push(setTimeout(finish, 1450));
+  });
+}
+
+// Show short toast message
+function showToast(text, duration = 2600) {
+  const el = document.getElementById('toast-msg');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => {
+    el.hidden = true;
+  }, duration);
+}
+
+// Command Palette (Ctrl/Cmd + K)
+function initCommandPalette(scrollToTarget, replayFn) {
+  const palette = document.getElementById('cmd-palette');
+  const input = document.getElementById('cmd-input');
+  const list = document.getElementById('cmd-list');
+  const trigger = document.getElementById('palette-trigger');
+  if (!palette || !input || !list) return;
+
+  const commands = [
+    { label: 'go projects', hint: '#projects', run: () => scrollToTarget('#projects') },
+    { label: 'go pipeline', hint: '#pipeline', run: () => scrollToTarget('#pipeline') },
+    { label: 'go journey', hint: '#journey', run: () => scrollToTarget('#journey') },
+    { label: 'go contact', hint: '#contact', run: () => scrollToTarget('#contact') },
+    { label: 'replay build', hint: '↻', run: () => replayFn && replayFn() },
+    { label: 'open github', hint: '↗', run: () => window.open('https://github.com/ajmine03', '_blank', 'noreferrer') },
+    { label: 'open tryhackme', hint: '↗', run: () => window.open('https://tryhackme.com/p/ajmin3', '_blank', 'noreferrer') },
+  ];
+
+  let activeIdx = 0;
+  let filtered = [...commands];
+
+  const render = () => {
+    const q = input.value.trim().toLowerCase();
+    filtered = commands.filter((c) => c.label.includes(q));
+    activeIdx = Math.min(activeIdx, Math.max(0, filtered.length - 1));
+    list.innerHTML = '';
+    filtered.forEach((cmd, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `cmd-item${i === activeIdx ? ' is-active' : ''}`;
+      btn.innerHTML = `<span>${cmd.label}</span><span>${cmd.hint}</span>`;
+      btn.addEventListener('click', () => {
+        close();
+        cmd.run();
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  };
+
+  const open = () => {
+    palette.hidden = false;
+    input.value = '';
+    activeIdx = 0;
+    render();
+    setTimeout(() => input.focus(), 10);
+  };
+
+  const close = () => {
+    palette.hidden = true;
+  };
+
+  if (trigger) trigger.addEventListener('click', open);
+  palette.querySelectorAll('[data-close-palette]').forEach((el) => el.addEventListener('click', close));
+
+  input.addEventListener('input', () => {
+    activeIdx = 0;
+    render();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIdx = (activeIdx + 1) % Math.max(1, filtered.length);
+      render();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIdx = (activeIdx - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length);
+      render();
+    } else if (e.key === 'Enter' && filtered[activeIdx]) {
+      e.preventDefault();
+      const run = filtered[activeIdx].run;
+      close();
+      run();
+    } else if (e.key === 'Escape') {
+      close();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (palette.hidden) open();
+      else close();
+    } else if (e.key === 'Escape' && !palette.hidden) {
+      close();
+    }
+  });
+}
+
+// Easter egg: typing "sudo hire ajmine" anywhere outside an input
+function initEasterEgg(scrollToTarget) {
+  const phrase = 'sudo hire ajmine';
+  let buffer = '';
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key.length === 1) {
+      buffer = (buffer + e.key.toLowerCase()).slice(-phrase.length);
+      if (buffer === phrase) {
+        buffer = '';
+        showToast('permission granted ✓ → contact');
+        scrollToTarget('#contact');
+      }
+    }
+  });
+}
+
+// Hero background code rain (capped at 30 FPS, pauses when hidden/offscreen)
 function initCodeRain() {
   const canvas = document.getElementById('code-rain');
   const hero = document.getElementById('hero');
@@ -50,7 +273,6 @@ function initCodeRain() {
   let heroVisible = true;
   let tabVisible = !document.hidden;
   let lastFrame = 0;
-  let rafId = null;
 
   function resize() {
     const r = hero.getBoundingClientRect();
@@ -77,10 +299,9 @@ function initCodeRain() {
     tabVisible = !document.hidden;
   });
 
-  function draw(now) {
-    rafId = requestAnimationFrame(draw);
+  function step(now) {
+    requestAnimationFrame(step);
     if (!heroVisible || !tabVisible) return;
-    // Cap strictly at 30 FPS (~33.3ms per frame)
     if (now - lastFrame < 33.3) return;
     lastFrame = now;
 
@@ -90,8 +311,7 @@ function initCodeRain() {
     ctx.font = `${fontSize}px "JetBrains Mono", monospace`;
     for (let i = 0; i < cols; i++) {
       const ch = chars[(Math.random() * chars.length) | 0];
-      const isGold = i % 5 === 0;
-      ctx.fillStyle = isGold ? 'rgba(226, 178, 76, 0.16)' : 'rgba(20, 160, 106, 0.20)';
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(226, 178, 76, 0.16)' : 'rgba(20, 160, 106, 0.20)';
       ctx.fillText(ch, i * 24 + 8, drops[i] * fontSize);
       if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) {
         drops[i] = 0;
@@ -99,11 +319,10 @@ function initCodeRain() {
       drops[i] += 0.35;
     }
   }
-  rafId = requestAnimationFrame(draw);
-  void rafId;
+  requestAnimationFrame(step);
 }
 
-function decodeTextElement(el, durationMs = 300) {
+function decodeTextElement(el, durationMs = 280) {
   if (!el || el.children.length > 0) return;
   const realText = el.dataset.realText || el.textContent;
   el.dataset.realText = realText;
@@ -175,6 +394,25 @@ function createScanLineFx(stageEl, color) {
   };
 }
 
+initClock();
+initCompareSlider();
+initTypingLine();
+
+if (prefersReducedMotion) {
+  document.documentElement.classList.add('reduced-motion');
+  const overlay = document.getElementById('boot-overlay');
+  if (overlay) overlay.remove();
+  const scrollInstant = (sel) => {
+    const t = document.querySelector(sel);
+    if (t) t.scrollIntoView();
+  };
+  initCommandPalette(scrollInstant, null);
+  initEasterEgg(scrollInstant);
+} else {
+  initCodeRain();
+  initBuildExperience();
+}
+
 function initBuildExperience() {
   const lenis = new Lenis({
     duration: 1.15,
@@ -187,6 +425,11 @@ function initBuildExperience() {
     requestAnimationFrame(raf);
   }
   requestAnimationFrame(raf);
+
+  const scrollToTarget = (sel) => {
+    const target = document.querySelector(sel);
+    if (target) lenis.scrollTo(target);
+  };
 
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener('click', (e) => {
@@ -213,16 +456,20 @@ function initBuildExperience() {
   let speedMultiplier = 1;
   let totalLayers = 0;
   let doneLayers = 0;
+  let firstAgentMoved = false;
   let runId = 0;
   const triggers = [];
 
   const agentPool = new AgentPool(agentStage, (active) => {
+    if (active > 0) firstAgentMoved = true;
     if (hudAgents) {
       hudAgents.textContent = `${active} ${active === 1 ? 'agent' : 'agents'} building`;
     }
     if (hudState) {
       if (doneLayers >= totalLayers && totalLayers > 0) {
         hudState.textContent = 'COMPILED';
+      } else if (!firstAgentMoved) {
+        hudState.textContent = 'BOOTING';
       } else if (active > 0) {
         hudState.textContent = 'BUILDING';
       } else {
@@ -233,7 +480,6 @@ function initBuildExperience() {
 
   function flashCompiled() {
     if (!hudState) return;
-    const prev = hudState.textContent;
     hudState.textContent = 'compiled ✓';
     hudState.classList.add('is-compiled');
     setTimeout(() => {
@@ -241,7 +487,7 @@ function initBuildExperience() {
       if (doneLayers >= totalLayers && totalLayers > 0) {
         hudState.textContent = 'COMPILED';
       } else {
-        hudState.textContent = agentPool.getActiveCount() > 0 ? 'BUILDING' : prev;
+        hudState.textContent = agentPool.getActiveCount() > 0 ? 'BUILDING' : 'WAITING';
       }
     }, 650);
   }
@@ -279,18 +525,15 @@ function initBuildExperience() {
 
     await agentPool.flyIn(agent, rect.left, midY, 0.14 / speedMultiplier);
 
-    // Keep element clipped BEFORE making it visible so nothing flashes
     el.style.visibility = 'visible';
 
-    // Decode text lines inside this band while cursor sweeps across
-    if (el.matches('.eyebrow, .section-sub, .polaroid-caption')) {
+    if (el.matches('.eyebrow, .section-sub, .portrait-caption')) {
       decodeTextElement(el, 280 / speedMultiplier);
     } else {
       const desc = el.querySelector('.project-desc, .built-live-copy');
-      if (desc) decodeTextElement(desc, 320 / speedMultiplier);
+      if (desc) decodeTextElement(desc, 300 / speedMultiplier);
     }
 
-    // Animate any stat number inside this band
     const countEl = el.querySelector('[data-count-to]');
     if (countEl) {
       const targetVal = Number(countEl.getAttribute('data-count-to')) || 0;
@@ -317,7 +560,7 @@ function initBuildExperience() {
           el.style.clipPath = `inset(0 ${rightClip.toFixed(2)}% 0 0)`;
           const bx = cur.left + cur.width * proxy.p;
           const by = cur.top + cur.height * 0.55 + Math.sin(proxy.p * Math.PI * 2) * 5;
-          agentPool.moveBrush(agent, bx, by);
+          agentPool.moveAgent(agent, bx, by);
           scanFx.update(bx, cur.top, cur.height, proxy.p < 0.98);
         },
         onComplete: () => {
@@ -335,13 +578,13 @@ function initBuildExperience() {
   }
 
   async function buildPortrait(myRunId) {
-    const polaroid = document.getElementById('hero-polaroid');
-    const sketch = document.getElementById('portrait-sketch');
-    const color = document.getElementById('portrait-color');
-    if (!polaroid || !sketch || !color) return;
+    const card = document.getElementById('hero-portrait-card');
+    const scanImg = document.getElementById('portrait-scan');
+    const colorWrap = document.getElementById('portrait-color');
+    if (!card || !scanImg || !colorWrap) return;
 
     await new Promise((resolve) => {
-      gsap.to(polaroid, {
+      gsap.to(card, {
         opacity: 1,
         y: 0,
         rotation: -2.5,
@@ -352,11 +595,12 @@ function initBuildExperience() {
     });
     if (runId !== myRunId) return;
 
+    // 1. Reveal terminal scan portrait
     const a1 = agentPool.acquire(1);
     const fx1 = createScanLineFx(agentStage, a1.color);
-    const r1 = sketch.getBoundingClientRect();
+    const r1 = scanImg.getBoundingClientRect();
     await agentPool.flyIn(a1, r1.left, r1.top + r1.height * 0.45, 0.14 / speedMultiplier);
-    sketch.style.visibility = 'visible';
+    scanImg.style.visibility = 'visible';
 
     await new Promise((resolve) => {
       const proxy = { p: 0 };
@@ -365,15 +609,15 @@ function initBuildExperience() {
         duration: 0.5 / speedMultiplier,
         ease: 'power1.inOut',
         onUpdate: () => {
-          const cur = sketch.getBoundingClientRect();
-          sketch.style.clipPath = `inset(0 ${(100 * (1 - proxy.p)).toFixed(2)}% 0 0)`;
+          const cur = scanImg.getBoundingClientRect();
+          scanImg.style.clipPath = `inset(0 ${(100 * (1 - proxy.p)).toFixed(2)}% 0 0)`;
           const bx = cur.left + cur.width * proxy.p;
           const by = cur.top + cur.height * (0.35 + 0.25 * Math.sin(proxy.p * Math.PI * 3));
-          agentPool.moveBrush(a1, bx, by);
+          agentPool.moveAgent(a1, bx, by);
           fx1.update(bx, cur.top, cur.height, proxy.p < 0.98);
         },
         onComplete: () => {
-          sketch.style.clipPath = 'inset(0 0% 0 0)';
+          scanImg.style.clipPath = 'inset(0 0% 0 0)';
           fx1.destroy();
           resolve();
         },
@@ -383,11 +627,12 @@ function initBuildExperience() {
     markLayerDone();
     if (runId !== myRunId) return;
 
+    // 2. Resolve rendered colour portrait over scan with glitch sweep
     const a2 = agentPool.acquire(2);
     const fx2 = createScanLineFx(agentStage, a2.color);
-    const r2 = color.getBoundingClientRect();
+    const r2 = colorWrap.getBoundingClientRect();
     await agentPool.flyIn(a2, r2.left, r2.top + r2.height * 0.5, 0.14 / speedMultiplier);
-    color.style.visibility = 'visible';
+    colorWrap.style.visibility = 'visible';
 
     await new Promise((resolve) => {
       const proxy = { p: 0 };
@@ -396,15 +641,15 @@ function initBuildExperience() {
         duration: 0.58 / speedMultiplier,
         ease: 'power1.inOut',
         onUpdate: () => {
-          const cur = color.getBoundingClientRect();
-          color.style.clipPath = `inset(0 ${(100 * (1 - proxy.p)).toFixed(2)}% 0 0)`;
+          const cur = colorWrap.getBoundingClientRect();
+          colorWrap.style.clipPath = `inset(0 ${(100 * (1 - proxy.p)).toFixed(2)}% 0 0)`;
           const bx = cur.left + cur.width * proxy.p;
           const by = cur.top + cur.height * (0.45 + 0.22 * Math.cos(proxy.p * Math.PI * 3));
-          agentPool.moveBrush(a2, bx, by);
+          agentPool.moveAgent(a2, bx, by);
           fx2.update(bx, cur.top, cur.height, proxy.p < 0.98);
         },
         onComplete: () => {
-          color.style.clipPath = 'inset(0 0% 0 0)';
+          colorWrap.style.clipPath = 'inset(0 0% 0 0)';
           fx2.destroy();
           resolve();
         },
@@ -417,6 +662,7 @@ function initBuildExperience() {
   async function setupAndRun() {
     runId++;
     const myRunId = runId;
+    firstAgentMoved = false;
 
     while (triggers.length) {
       triggers.pop().kill();
@@ -426,44 +672,44 @@ function initBuildExperience() {
     await document.fonts.ready;
     if (runId !== myRunId) return;
 
-    const letterHeadings = Array.from(document.querySelectorAll('[data-paint="letters"]'));
+    const letterHeadings = Array.from(document.querySelectorAll('[data-build="letters"]'));
     const preparedMap = new Map();
     for (const h of letterHeadings) {
       preparedMap.set(h, prepareLetterHeading(h));
     }
 
-    const allBands = Array.from(document.querySelectorAll('[data-paint="band"]'));
+    const allBands = Array.from(document.querySelectorAll('[data-build="band"]'));
     allBands.forEach(setBandHidden);
     document.querySelectorAll('.build-ok-tag').forEach((t) => t.classList.remove('is-visible'));
 
     const projectsBg = document.querySelector('.projects-bg');
     if (projectsBg) setBandHidden(projectsBg);
 
-    const polaroid = document.getElementById('hero-polaroid');
-    const sketch = document.getElementById('portrait-sketch');
-    const color = document.getElementById('portrait-color');
-    if (polaroid) gsap.set(polaroid, { opacity: 0, y: -28, rotation: -6 });
-    if (sketch) setBandHidden(sketch);
-    if (color) setBandHidden(color);
+    const card = document.getElementById('hero-portrait-card');
+    const scanImg = document.getElementById('portrait-scan');
+    const colorWrap = document.getElementById('portrait-color');
+    if (card) gsap.set(card, { opacity: 0, y: -28, rotation: -6 });
+    if (scanImg) setBandHidden(scanImg);
+    if (colorWrap) setBandHidden(colorWrap);
 
     totalLayers =
       allBands.length +
       (projectsBg ? 1 : 0) +
-      (sketch ? 2 : 0) +
+      (scanImg ? 2 : 0) +
       letterHeadings.reduce((acc, h) => acc + preparedMap.get(h).letterItems.length, 0);
     doneLayers = 0;
     updateProgress();
 
     const heroSection = document.getElementById('hero');
-    const navBands = Array.from(document.querySelectorAll('.topbar [data-paint="band"]'));
-    const heroHeadings = Array.from(heroSection.querySelectorAll('[data-paint="letters"]'));
-    const heroBands = Array.from(heroSection.querySelectorAll('[data-paint="band"]'));
+    const navBands = Array.from(document.querySelectorAll('.topbar [data-build="band"]'));
+    const heroHeadings = Array.from(heroSection.querySelectorAll('[data-build="letters"]'));
+    const heroBands = Array.from(heroSection.querySelectorAll('[data-build="band"]'));
 
     Promise.all([
       ...navBands.map((b, i) => buildBand(b, i % 5, 0.3)),
       ...heroHeadings.map((h) =>
-        paintLetterHeading(preparedMap.get(h), agentPool, {
-          brushCount: Number(h.dataset.brushes) || 2,
+        buildLetterHeading(preparedMap.get(h), agentPool, {
+          agentCount: Number(h.dataset.agents) || 2,
           speedMultiplier,
           quick: false,
           onLayerDone: markLayerDone,
@@ -479,7 +725,7 @@ function initBuildExperience() {
       })(),
     ]);
 
-    const sections = ['projects', 'sketch', 'journey', 'contact'];
+    const sections = ['projects', 'pipeline', 'journey', 'contact'];
     sections.forEach((secName) => {
       const sec = document.querySelector(`[data-section="${secName}"]`);
       if (!sec) return;
@@ -497,13 +743,13 @@ function initBuildExperience() {
             if (runId !== myRunId) return;
           }
 
-          const secHeadings = Array.from(sec.querySelectorAll('[data-paint="letters"]'));
-          const secBands = Array.from(sec.querySelectorAll('[data-paint="band"]'));
+          const secHeadings = Array.from(sec.querySelectorAll('[data-build="letters"]'));
+          const secBands = Array.from(sec.querySelectorAll('[data-build="band"]'));
 
           await Promise.all([
             ...secHeadings.map((h) =>
-              paintLetterHeading(preparedMap.get(h), agentPool, {
-                brushCount: Number(h.dataset.brushes) || 3,
+              buildLetterHeading(preparedMap.get(h), agentPool, {
+                agentCount: Number(h.dataset.agents) || 3,
                 speedMultiplier,
                 quick: true,
                 onLayerDone: markLayerDone,
@@ -555,5 +801,8 @@ function initBuildExperience() {
   if (hudReplayBtn) hudReplayBtn.addEventListener('click', replayAll);
   if (replayCardBtn) replayCardBtn.addEventListener('click', replayAll);
 
-  setupAndRun();
+  initCommandPalette(scrollToTarget, replayAll);
+  initEasterEgg(scrollToTarget);
+
+  runBootSequence().then(() => setupAndRun());
 }

@@ -17,22 +17,47 @@
     />
   </head>
   <body>
+    <!-- First-load boot sequence overlay (1.5s max, skippable, once per session) -->
+    <div id="boot-overlay" class="boot-overlay" aria-hidden="true">
+      <div class="boot-box">
+        <div class="boot-head">ajmine@diu: ~ (boot)</div>
+        <div id="boot-lines" class="boot-lines"></div>
+        <div class="boot-skip">press any key or click to skip</div>
+      </div>
+    </div>
+
+    <!-- Top 28px status bar -->
+    <div class="status-bar" role="banner">
+      <div class="status-left">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>ajmine@diu:~$ portfolio --live</span>
+      </div>
+      <div class="status-right">
+        <span>BCS CTF 2026 · RANK #87</span>
+        <span class="status-sep" aria-hidden="true">|</span>
+        <span id="status-clock">UTC+6 --:--:--</span>
+      </div>
+    </div>
+
     <!-- Top navigation -->
-    <header class="topbar" data-paint-group="nav">
-      <a href="#top" class="brand paint-band" data-paint="band">
+    <header class="topbar" data-build-group="nav">
+      <a href="#top" class="brand build-band" data-build="band">
         <span class="brand-badge">A</span>
         <span class="brand-name">AJMINE</span>
       </a>
-      <nav class="nav-links paint-band" data-paint="band" aria-label="Primary">
+      <nav class="nav-links build-band" data-build="band" aria-label="Primary">
         <a href="#projects">PROJECTS</a>
-        <a href="#sketch">SKETCH</a>
+        <a href="#pipeline">PIPELINE</a>
         <a href="#journey">JOURNEY</a>
         <a href="#contact">CONTACT</a>
       </nav>
-      <a href="#contact" class="pill-btn pill-btn--sm paint-band" data-paint="band">
-        <span>Let's talk</span>
-        <span class="pill-arrow" aria-hidden="true">→</span>
-      </a>
+      <div class="nav-actions build-band" data-build="band">
+        <button type="button" id="palette-trigger" class="cmd-chip" aria-label="Open command palette">⌘K</button>
+        <a href="#contact" class="pill-btn pill-btn--sm">
+          <span>Let's talk</span>
+          <span class="pill-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
     </header>
 
     <main id="top">
@@ -42,8 +67,8 @@
         <div class="hero-word-wrap">
           <h1
             class="hero-portfolio"
-            data-paint="letters"
-            data-brushes="2"
+            data-build="letters"
+            data-agents="2"
             data-gradient="hero"
             aria-label="PORTFOLIO"
           >
@@ -54,92 +79,86 @@
         <div class="hero-grid">
           <!-- Left column -->
           <div class="hero-left">
-            <p class="eyebrow paint-band" data-paint="band">— CSE STUDENT · CYBERSECURITY &amp; AI</p>
+            <p class="eyebrow build-band" data-build="band">— CSE STUDENT · CYBERSECURITY &amp; AI</p>
+            <p class="typing-line build-band" data-build="band" aria-hidden="true">
+              <span class="typing-prompt">&gt;</span>
+              <span id="typing-text">CTF player</span><span class="typing-cursor"></span>
+            </p>
             <h2
               class="hero-name"
-              data-paint="letters"
-              data-brushes="2"
+              data-build="letters"
+              data-agents="2"
               data-crimson-dot="true"
               aria-label="AJMINE."
             >
               AJMINE.
             </h2>
-            <a href="#projects" class="pill-btn paint-band" data-paint="band">
+            <a href="#projects" class="pill-btn build-band" data-build="band">
               <span>See projects</span>
               <span class="pill-arrow" aria-hidden="true">→</span>
             </a>
           </div>
 
-          <!-- Center column: framed portrait print with gold corner brackets -->
+          <!-- Center column: framed portrait with gold corner brackets -->
           <div class="hero-center">
-            <div class="polaroid" id="hero-polaroid">
+            <div class="portrait-card" id="hero-portrait-card">
               <span class="corner corner-tl" aria-hidden="true"></span>
               <span class="corner corner-tr" aria-hidden="true"></span>
               <span class="corner corner-bl" aria-hidden="true"></span>
               <span class="corner corner-br" aria-hidden="true"></span>
               <div class="tape tape-tl" aria-hidden="true"></div>
               <div class="tape tape-tr" aria-hidden="true"></div>
-              <div class="polaroid-frame">
+              <div class="portrait-frame">
                 <div class="portrait-stage">
                   <img
-                    id="portrait-sketch"
+                    id="portrait-scan"
                     class="portrait-img"
-                    src="./assets/me-sketch.png"
-                    alt="Pencil sketch illustration of Ajmine"
+                    src="./assets/me-scan.png"
+                    alt="Terminal scan of Ajmine's portrait"
                   />
                   <div class="portrait-color-wrap" id="portrait-color">
                     <img
                       class="portrait-img"
                       src="./assets/me-cutout.png"
-                      alt="Illustrated portrait of Ajmine"
+                      alt="Portrait of Ajmine"
                     />
                     <div class="portrait-tint" aria-hidden="true"></div>
                   </div>
                 </div>
               </div>
-              <span class="polaroid-caption paint-band" data-paint="band">MD AJMINE ADIL SADIK · DIU</span>
+              <span class="portrait-caption build-band" data-build="band">MD AJMINE ADIL SADIK · DIU</span>
             </div>
           </div>
 
-          <!-- Right column: 3 numbers -->
+          <!-- Right column: terminal readout stats -->
           <div class="hero-right">
-            <div class="stat-row paint-band" data-paint="band">
-              <span class="stat-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <polyline points="16 18 22 12 16 6" />
-                  <polyline points="8 6 2 12 8 18" />
-                </svg>
-              </span>
-              <div class="stat-copy">
-                <span class="stat-num" data-count-to="35">35</span>
-                <span class="stat-label">REPOS <small>shipped on GitHub</small></span>
-              </div>
+            <div class="stat-row build-band" data-build="band">
+              <span class="stat-key">repos:</span>
+              <span class="stat-num" data-count-to="35">35</span>
+              <span class="stat-note">shipped on GitHub</span>
             </div>
 
-            <div class="stat-row paint-band" data-paint="band">
-              <span class="stat-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M12 2l7 4v6c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V6l7-4z" />
-                </svg>
-              </span>
-              <div class="stat-copy">
-                <span class="stat-num" data-count-to="87">87</span>
-                <span class="stat-label">GLOBAL RANK <small>BCS CTF 2026</small></span>
-              </div>
+            <div class="stat-row build-band" data-build="band">
+              <span class="stat-key">ctf_rank:</span>
+              <span class="stat-num" data-count-to="87">87</span>
+              <span class="stat-note">BCS CTF 2026</span>
             </div>
 
-            <div class="stat-row paint-band" data-paint="band">
-              <span class="stat-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <rect x="4" y="4" width="16" height="16" rx="2" />
-                  <path d="M9 9h6v6H9z" />
-                </svg>
-              </span>
-              <div class="stat-copy">
-                <span class="stat-num" data-count-to="4">4</span>
-                <span class="stat-label">CORE SYSTEMS <small>AI, IoT &amp; security</small></span>
-              </div>
+            <div class="stat-row build-band" data-build="band">
+              <span class="stat-key">core_systems:</span>
+              <span class="stat-num" data-count-to="4">4</span>
+              <span class="stat-note">AI, IoT &amp; security</span>
             </div>
+          </div>
+        </div>
+
+        <!-- Compact git log --oneline strip -->
+        <div class="git-strip build-band" data-build="band" aria-hidden="true">
+          <span class="git-prompt">$ git log --oneline -3</span>
+          <div class="git-entries">
+            <span><b class="git-hash">a1b9c2f</b> 2026 International AI Builders Congress Finalist (Team HydraX)</span>
+            <span><b class="git-hash">e4f0d8a</b> 2026 Cyber Security Centre, DIU &amp; BCS CTF 2026 #87</span>
+            <span><b class="git-hash">7c3e1b9</b> 2025 B.Sc. in CSE @ Daffodil International University</span>
           </div>
         </div>
       </section>
@@ -148,11 +167,11 @@
       <section class="projects-section" id="projects" data-section="projects">
         <div class="projects-bg" aria-hidden="true"></div>
         <div class="section-inner">
-          <p class="eyebrow eyebrow--gold paint-band" data-paint="band">— 01 / SELECTED PROJECTS</p>
+          <p class="eyebrow eyebrow--gold build-band" data-build="band">— 01 / SELECTED PROJECTS</p>
           <h2
             class="section-heading section-heading--gold"
-            data-paint="letters"
-            data-brushes="3"
+            data-build="letters"
+            data-agents="3"
             aria-label="WORK THAT RUNS ON ITS OWN."
           >
             WORK THAT RUNS ON ITS OWN.
@@ -164,33 +183,40 @@
               href="https://github.com/ajmine03/LINA"
               target="_blank"
               rel="noreferrer"
-              class="project-card paint-band"
-              data-paint="band"
+              class="project-card build-band"
+              data-build="band"
             >
               <span class="corner corner-tl" aria-hidden="true"></span>
               <span class="corner corner-tr" aria-hidden="true"></span>
               <span class="corner corner-bl" aria-hidden="true"></span>
               <span class="corner corner-br" aria-hidden="true"></span>
+              <span class="card-glitch-sweep" aria-hidden="true"></span>
+              <div class="card-winbar" aria-hidden="true">
+                <div class="win-dots">
+                  <span class="dot-r"></span>
+                  <span class="dot-y"></span>
+                  <span class="dot-g"></span>
+                </div>
+                <span class="win-file">lina.sh</span>
+              </div>
               <div class="project-mockup" aria-hidden="true">
                 <svg viewBox="0 0 280 140" fill="none" stroke-width="1.3">
                   <rect x="12" y="10" width="256" height="120" rx="6" stroke="#E2B24C" stroke-opacity="0.7" />
-                  <line x1="12" y1="30" x2="268" y2="30" stroke="#E2B24C" stroke-opacity="0.45" />
-                  <circle cx="24" cy="20" r="2.5" fill="#B3121B" />
-                  <circle cx="34" cy="20" r="2.5" fill="#E2B24C" />
-                  <circle cx="44" cy="20" r="2.5" fill="#14A06A" />
+                  <line x1="12" y1="30" x2="268" y2="30" stroke="#E2B24C" stroke-opacity="0.4" />
+                  <text x="24" y="23" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="8">session: authorized-local</text>
                   <text x="24" y="50" fill="#14A06A" font-family="JetBrains Mono, monospace" font-size="9">$ lina audit --scope local</text>
-                  <text x="24" y="66" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="8.5">&gt; ollama qwen2.5:3b ready</text>
-                  <text x="24" y="82" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="8.5">? approve non-destructive scan</text>
-                  <rect x="24" y="94" width="66" height="22" rx="3" stroke="#14A06A" fill="#0A4F36" fill-opacity="0.45" />
-                  <text x="57" y="108" text-anchor="middle" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="8.5">APPROVE</text>
-                  <rect x="98" y="94" width="54" height="22" rx="3" stroke="#E2B24C" stroke-dasharray="3 3" stroke-opacity="0.6" />
-                  <text x="125" y="108" text-anchor="middle" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="8.5">DENY</text>
+                  <text x="24" y="67" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="8.5">&gt; ollama qwen2.5:3b ready</text>
+                  <text x="24" y="85" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="8.5">approve? [y/N] _</text>
+                  <rect x="24" y="96" width="68" height="22" rx="3" stroke="#14A06A" fill="#0A4F36" fill-opacity="0.45" />
+                  <text x="58" y="110" text-anchor="middle" fill="#E9E3CF" font-family="JetBrains Mono, monospace" font-size="8.5">APPROVE</text>
+                  <rect x="100" y="96" width="54" height="22" rx="3" stroke="#E2B24C" stroke-dasharray="3 3" stroke-opacity="0.6" />
+                  <text x="127" y="110" text-anchor="middle" fill="#7E948B" font-family="JetBrains Mono, monospace" font-size="8.5">ABORT</text>
                   <rect class="term-blink" x="174" y="42" width="6" height="10" fill="#14A06A" />
                 </svg>
               </div>
               <div class="project-meta">
                 <span class="project-num">01</span>
-                <span class="project-type">AI / SECURITY · 2026</span>
+                <span class="status-chip">AI · SECURITY</span>
               </div>
               <h3 class="project-title">LINA</h3>
               <p class="project-desc">
@@ -204,13 +230,22 @@
               href="https://github.com/ajmine03/LEDGER-ZERO"
               target="_blank"
               rel="noreferrer"
-              class="project-card paint-band"
-              data-paint="band"
+              class="project-card build-band"
+              data-build="band"
             >
               <span class="corner corner-tl" aria-hidden="true"></span>
               <span class="corner corner-tr" aria-hidden="true"></span>
               <span class="corner corner-bl" aria-hidden="true"></span>
               <span class="corner corner-br" aria-hidden="true"></span>
+              <span class="card-glitch-sweep" aria-hidden="true"></span>
+              <div class="card-winbar" aria-hidden="true">
+                <div class="win-dots">
+                  <span class="dot-r"></span>
+                  <span class="dot-y"></span>
+                  <span class="dot-g"></span>
+                </div>
+                <span class="win-file">ledger-zero.ts</span>
+              </div>
               <div class="project-mockup" aria-hidden="true">
                 <svg viewBox="0 0 280 140" fill="none" stroke-width="1.3">
                   <rect x="14" y="18" width="60" height="30" rx="4" stroke="#E2B24C" stroke-opacity="0.75" />
@@ -230,7 +265,7 @@
               </div>
               <div class="project-meta">
                 <span class="project-num">02</span>
-                <span class="project-type">FINTECH / AI · 2026</span>
+                <span class="status-chip">FINTECH · AI</span>
               </div>
               <h3 class="project-title">LEDGER-ZERO</h3>
               <p class="project-desc">
@@ -244,13 +279,22 @@
               href="https://github.com/ajmine03/esp32-ultrasonic-motion-alert"
               target="_blank"
               rel="noreferrer"
-              class="project-card paint-band"
-              data-paint="band"
+              class="project-card build-band"
+              data-build="band"
             >
               <span class="corner corner-tl" aria-hidden="true"></span>
               <span class="corner corner-tr" aria-hidden="true"></span>
               <span class="corner corner-bl" aria-hidden="true"></span>
               <span class="corner corner-br" aria-hidden="true"></span>
+              <span class="card-glitch-sweep" aria-hidden="true"></span>
+              <div class="card-winbar" aria-hidden="true">
+                <div class="win-dots">
+                  <span class="dot-r"></span>
+                  <span class="dot-y"></span>
+                  <span class="dot-g"></span>
+                </div>
+                <span class="win-file">esp32_motion.c</span>
+              </div>
               <div class="project-mockup" aria-hidden="true">
                 <svg viewBox="0 0 280 140" fill="none" stroke-width="1.3">
                   <rect x="16" y="38" width="66" height="64" rx="5" stroke="#E2B24C" stroke-opacity="0.75" />
@@ -269,7 +313,7 @@
               </div>
               <div class="project-meta">
                 <span class="project-num">03</span>
-                <span class="project-type">EMBEDDED / C · 2026</span>
+                <span class="status-chip">EMBEDDED · C</span>
               </div>
               <h3 class="project-title">ESP32 MOTION ALERT</h3>
               <p class="project-desc">
@@ -281,20 +325,20 @@
         </div>
       </section>
 
-      <!-- SECTION 02: FROM SKETCH. TO LIVE. -->
-      <section class="sketch-section" id="sketch" data-section="sketch">
+      <!-- SECTION 02: FROM PROMPT. TO LIVE. -->
+      <section class="pipeline-section" id="pipeline" data-section="pipeline">
         <div class="section-inner">
-          <p class="eyebrow paint-band" data-paint="band">— 02 / PROCESS</p>
-          <h2 class="section-heading" data-paint="letters" data-brushes="3" aria-label="FROM SKETCH. TO LIVE.">
-            FROM SKETCH. TO LIVE.
+          <p class="eyebrow build-band" data-build="band">— 02 / PIPELINE</p>
+          <h2 class="section-heading" data-build="letters" data-agents="3" aria-label="FROM PROMPT. TO LIVE.">
+            FROM PROMPT. TO LIVE.
           </h2>
-          <p class="section-sub paint-band" data-paint="band">Wireframe by hand. Shipped by agents.</p>
+          <p class="section-sub build-band" data-build="band">Agents plan, write, test and ship. I review.</p>
 
-          <div class="compare-wrap paint-band" data-paint="band">
+          <div class="compare-wrap build-band" data-build="band">
             <div class="compare-box" id="compare-box">
-              <img src="./assets/me-cutout.png" alt="Final colour illustration" class="compare-img" />
-              <div class="compare-sketch-layer" id="compare-sketch-layer">
-                <img src="./assets/me-sketch.png" alt="Pencil sketch layer" class="compare-img" />
+              <img src="./assets/me-cutout.png" alt="Portrait of Ajmine" class="compare-img" />
+              <div class="compare-scan-layer" id="compare-scan-layer">
+                <img src="./assets/me-scan.png" alt="Terminal scan of Ajmine's portrait" class="compare-img" />
               </div>
               <div class="compare-divider" id="compare-divider" aria-hidden="true">
                 <span class="compare-handle">↔</span>
@@ -306,12 +350,12 @@
                 min="0"
                 max="100"
                 value="50"
-                aria-label="Compare pencil sketch and colour illustration"
+                aria-label="Compare raw terminal scan and rendered portrait"
               />
             </div>
             <div class="compare-labels">
-              <span>PENCIL SKETCH</span>
-              <span>COLOUR PRINT</span>
+              <span>RAW SCAN</span>
+              <span>RENDERED</span>
             </div>
           </div>
         </div>
@@ -320,36 +364,36 @@
       <!-- SECTION 03: JOURNEY (Dark Terminal Log) -->
       <section class="journey-section" id="journey" data-section="journey">
         <div class="section-inner">
-          <p class="eyebrow paint-band" data-paint="band">— 03 / JOURNEY</p>
-          <h2 class="section-heading" data-paint="letters" data-brushes="3" aria-label="HOW IT STACKED UP.">
+          <p class="eyebrow build-band" data-build="band">— 03 / JOURNEY</p>
+          <h2 class="section-heading" data-build="letters" data-agents="3" aria-label="HOW IT STACKED UP.">
             HOW IT STACKED UP.
           </h2>
 
-          <div class="terminal-log paint-band" data-paint="band">
+          <div class="terminal-log build-band" data-build="band">
             <div class="terminal-margin" aria-hidden="true"></div>
             <ul class="terminal-list">
-              <li class="terminal-row paint-band" data-paint="band">
-                <span class="term-year">&gt; 2026</span>
+              <li class="terminal-row build-band" data-build="band">
+                <span class="term-year">[2026]</span>
                 <div class="term-body">
-                  <strong>International AI Builders Congress Finalist</strong> — Team HydraX (ChronicAI under HealthSphere AI), selected among 1,124 teams.
+                  <strong>International AI Builders Congress Finalist:</strong> Team HydraX (ChronicAI under HealthSphere AI), selected among 1,124 teams.
                 </div>
               </li>
-              <li class="terminal-row paint-band" data-paint="band">
-                <span class="term-year">&gt; 2026</span>
+              <li class="terminal-row build-band" data-build="band">
+                <span class="term-year">[2026]</span>
                 <div class="term-body">
-                  <strong>Cyber Security Centre, DIU &amp; CTFs</strong> — Member at DIU CSC; Global Rank #87 in BCS CTF 2026; TryHackMe Cyber Security 101 &amp; BDSec CTF.
+                  <strong>Cyber Security Centre, DIU &amp; CTFs:</strong> Member at DIU CSC; Global Rank #87 in BCS CTF 2026; TryHackMe Cyber Security 101 &amp; BDSec CTF.
                 </div>
               </li>
-              <li class="terminal-row paint-band" data-paint="band">
-                <span class="term-year">&gt; 2026</span>
+              <li class="terminal-row build-band" data-build="band">
+                <span class="term-year">[2026]</span>
                 <div class="term-body">
-                  <strong>Open-Source Systems &amp; Tooling</strong> — Shipped LINA, LEDGER-ZERO, ESP32 Motion Alert, Nmap TUI, FocusFlow, &amp; CP Helper VS Code extension.
+                  <strong>Open-Source Systems &amp; Tooling:</strong> Shipped LINA, LEDGER-ZERO, ESP32 Motion Alert, Nmap TUI, FocusFlow, &amp; CP Helper VS Code extension.
                 </div>
               </li>
-              <li class="terminal-row paint-band" data-paint="band">
-                <span class="term-year">&gt; 2025</span>
+              <li class="terminal-row build-band" data-build="band">
+                <span class="term-year">[2025]</span>
                 <div class="term-body">
-                  <strong>B.Sc. in Computer Science &amp; Engineering</strong> — Daffodil International University (2025–2029), building fundamentals in C, C++, Python &amp; Security.
+                  <strong>B.Sc. in Computer Science &amp; Engineering:</strong> Daffodil International University (2025–2029), building fundamentals in C, C++, Python &amp; Security.<span class="term-cursor" aria-hidden="true"></span>
                 </div>
               </li>
             </ul>
@@ -360,8 +404,8 @@
       <!-- SECTION 04: CONTACT -->
       <section class="contact-section" id="contact" data-section="contact">
         <div class="section-inner">
-          <p class="eyebrow paint-band" data-paint="band">— 04 / CONTACT</p>
-          <h2 class="section-heading" data-paint="letters" data-brushes="3" aria-label="LET'S BUILD SOMETHING.">
+          <p class="eyebrow build-band" data-build="band">— 04 / CONTACT</p>
+          <h2 class="section-heading" data-build="letters" data-agents="3" aria-label="LET'S BUILD SOMETHING.">
             LET'S BUILD SOMETHING.
           </h2>
 
@@ -371,8 +415,8 @@
                 href="https://github.com/ajmine03"
                 target="_blank"
                 rel="noreferrer"
-                class="contact-row paint-band"
-                data-paint="band"
+                class="contact-row build-band"
+                data-build="band"
               >
                 <span class="contact-k">GITHUB</span>
                 <span class="contact-v">github.com/ajmine03</span>
@@ -382,8 +426,8 @@
                 href="https://www.linkedin.com/in/ajmin3/"
                 target="_blank"
                 rel="noreferrer"
-                class="contact-row paint-band"
-                data-paint="band"
+                class="contact-row build-band"
+                data-build="band"
               >
                 <span class="contact-k">LINKEDIN</span>
                 <span class="contact-v">linkedin.com/in/ajmin3</span>
@@ -393,8 +437,8 @@
                 href="https://tryhackme.com/p/ajmin3"
                 target="_blank"
                 rel="noreferrer"
-                class="contact-row paint-band"
-                data-paint="band"
+                class="contact-row build-band"
+                data-build="band"
               >
                 <span class="contact-k">TRYHACKME</span>
                 <span class="contact-v">tryhackme.com/p/ajmin3</span>
@@ -402,7 +446,7 @@
               </a>
             </div>
 
-            <div class="built-live-card paint-band" data-paint="band">
+            <div class="built-live-card build-band" data-build="band">
               <p class="built-live-label">BUILT LIVE.</p>
               <p class="built-live-copy">
                 Every line and section on this page was built in real time by 5 AI agents.
@@ -416,11 +460,27 @@
 
           <div class="back-to-top-wrap">
             <div id="final-agent-dock" class="final-agent-dock" aria-hidden="true"></div>
-            <a href="#top" class="back-to-top paint-band" data-paint="band">Back to top ↑</a>
+            <a href="#top" class="back-to-top build-band" data-build="band">Back to top ↑</a>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- Command Palette (Ctrl/Cmd + K) -->
+    <div id="cmd-palette" class="cmd-palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
+      <div class="cmd-backdrop" data-close-palette="true"></div>
+      <div class="cmd-dialog">
+        <div class="cmd-input-wrap">
+          <span class="cmd-prefix">&gt;</span>
+          <input id="cmd-input" type="text" placeholder="Type a command..." autocomplete="off" />
+          <kbd class="cmd-esc">ESC</kbd>
+        </div>
+        <ul id="cmd-list" class="cmd-list" role="listbox"></ul>
+      </div>
+    </div>
+
+    <!-- Easter egg toast -->
+    <div id="toast-msg" class="toast-msg" role="status" aria-live="polite" hidden></div>
 
     <!-- Floating AI Agent Stage -->
     <div id="agent-stage" class="agent-stage" aria-hidden="true"></div>
@@ -432,7 +492,7 @@
       <div class="hud-bar">
         <div class="hud-bar-fill" id="hud-bar-fill"></div>
       </div>
-      <span class="hud-state" id="hud-state">WAITING</span>
+      <span class="hud-state" id="hud-state">BOOTING</span>
       <button type="button" class="hud-btn" id="hud-speed" title="Toggle speed">1x</button>
       <button type="button" class="hud-btn" id="hud-replay" title="Replay build">↻</button>
     </div>

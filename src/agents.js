@@ -8,11 +8,11 @@ export const LOGO_CODEX = `<svg viewBox="0 0 16 16" width="11" height="11" fill=
 export const LOGO_COPILOT = `<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="12" height="7" rx="3.5"/><circle cx="6" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="8.5" r="1.1" fill="currentColor" stroke="none"/></svg>`;
 
 export const AGENTS = [
-  { name: 'Claude', color: '#E2B24C', glyph: LOGO_CLAUDE },       // gold
-  { name: 'Gemini', color: '#3DDC97', glyph: LOGO_GEMINI },       // light emerald
-  { name: 'Antigravity', color: '#14A06A', glyph: LOGO_ANTIGRAVITY }, // emerald
-  { name: 'Codex', color: '#B3121B', glyph: LOGO_CODEX },         // crimson
-  { name: 'Copilot', color: '#F2D48A', glyph: LOGO_COPILOT },     // pale gold
+  { name: 'Claude', color: '#E2B24C', glyph: LOGO_CLAUDE },
+  { name: 'Gemini', color: '#3DDC97', glyph: LOGO_GEMINI },
+  { name: 'Antigravity', color: '#14A06A', glyph: LOGO_ANTIGRAVITY },
+  { name: 'Codex', color: '#B3121B', glyph: LOGO_CODEX },
+  { name: 'Copilot', color: '#F2D48A', glyph: LOGO_COPILOT },
 ];
 
 const TRAIL_LEN = 6;
@@ -22,7 +22,7 @@ function createAgentCursor(agent) {
   wrap.className = 'agent-cursor';
   wrap.dataset.agent = agent.name.toLowerCase();
   wrap.style.setProperty('--agent-color', agent.color);
-  // Arrow tip is strictly at (0, 0) so existing coordinate math matches exactly
+  // Arrow tip is strictly at (0, 0) so coordinate math aligns directly with stroke origin
   wrap.innerHTML = `
     <svg class="agent-pointer" viewBox="0 0 20 20" width="20" height="20" overflow="visible" xmlns="http://www.w3.org/2000/svg">
       <path d="M0 0 L15 6 L8.5 8.5 L6 15 Z" fill="${agent.color}" stroke="#070D0B" stroke-width="1.2" stroke-linejoin="round"/>
@@ -84,7 +84,7 @@ export class AgentPool {
     const vw = window.innerWidth || 1440;
     return {
       x: Math.max(20, vw - 116),
-      y: 110 + idx * 34,
+      y: 120 + idx * 34,
     };
   }
 
@@ -138,7 +138,7 @@ export class AgentPool {
     });
   }
 
-  moveBrush(agent, nx, ny) {
+  moveAgent(agent, nx, ny) {
     const dx = nx - agent.x;
     const dy = ny - agent.y;
     const lean = Math.max(-18, Math.min(18, dx * 0.3 + dy * 0.1));
@@ -194,7 +194,6 @@ export class AgentPool {
 
   convergeToDock(dockEl) {
     if (!dockEl) return;
-    // Build a clean stacked chip inside dock showing all 5 logos side by side
     dockEl.innerHTML = `
       <div class="agent-dock-chip">
         ${this.agents

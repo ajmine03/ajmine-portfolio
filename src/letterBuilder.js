@@ -32,8 +32,6 @@ function measureLetters(el) {
         y: r.top - hostRect.top,
         width: r.width,
         height: r.height,
-        screenLeft: r.left,
-        screenTop: r.top,
       });
     }
   }
@@ -51,7 +49,6 @@ function buildPolylinePath(points, scaleX, scaleY, offsetX, offsetY) {
 }
 
 export function prepareLetterHeading(el) {
-  // Remove previous overlay and restore original text color before measuring
   const oldOverlay = el.querySelector('.letter-svg-overlay');
   if (oldOverlay) oldOverlay.remove();
   el.style.color = '';
@@ -59,19 +56,16 @@ export function prepareLetterHeading(el) {
   const computed = getComputedStyle(el);
   const isHeroGrad = el.dataset.gradient === 'hero';
   const hasCrimsonDot = el.dataset.crimsonDot === 'true';
-  const rawFill = computed.color;
-  const fill = isHeroGrad ? '#E2B24C' : rawFill;
+  const fill = isHeroGrad ? '#E2B24C' : computed.color;
   const fontSize = parseFloat(computed.fontSize);
   const fontFamily = computed.fontFamily;
   const letterSpacing = computed.letterSpacing;
 
-  // Ensure relative positioning for SVG overlay
   if (computed.position === 'static') {
     el.style.position = 'relative';
   }
 
   const letters = measureLetters(el);
-  // Keep real text in DOM for screen readers, hide visual fill until painted
   el.style.color = 'transparent';
 
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -102,22 +96,21 @@ export function prepareLetterHeading(el) {
     });
     defs.appendChild(grad);
   }
+
   const ascentRatio = strokesData.ascent / strokesData.fontSize;
   const strokeWidthPx = Math.max(12, fontSize * 0.16);
+  const wireWidthPx = Math.max(1.4, fontSize * 0.015);
 
   const letterItems = letters.map((info, idx) => {
     const glyph = strokesData.glyphs[info.ch] || { strokes: [], bbox: [0, 0, 400, 750], advance: 400 };
-    const [bx0, by0, bx1, by1] = glyph.bbox;
+    const [bx0, by0, bx1] = glyph.bbox;
     const gw = Math.max(1, bx1 - bx0);
-    const gh = Math.max(1, by1 - by0);
 
-    // Map glyph bbox into measured letter box
-    const scale = (fontSize / strokesData.fontSize);
+    const scale = fontSize / strokesData.fontSize;
     const offsetX = info.x + (info.width - gw * scale) / 2 - bx0 * scale;
-    // Align baseline inside measured line-height box
     const baselineY = info.y + info.height * 0.78;
     const glyphTopY = baselineY - ascentRatio * fontSize;
-    const offsetY = glyphTopY + (fontSize * 0.04);
+    const offsetY = glyphTopY + fontSize * 0.04;
 
     const maskId = `lmask-${uid}-${idx}`;
     const mask = document.createElementNS(SVG_NS, 'mask');
@@ -126,17 +119,14 @@ export function prepareLetterHeading(el) {
     const maskGroup = document.createElementNS(SVG_NS, 'g');
     mask.appendChild(maskGroup);
 
-    const strokeEls = [];
     const wireGroup = document.createElementNS(SVG_NS, 'g');
     wireGroup.setAttribute('class', 'letter-wireframe');
-    const wireWidthPx = Math.max(1.4, fontSize * 0.015);
-    const wireEls = [];
 
+    const strokeEls = [];
     for (const pts of glyph.strokes) {
       if (pts.length < 2) continue;
       const d = buildPolylinePath(pts, scale, scale, offsetX, offsetY);
 
-      // Visible thin gold wireframe stroke traced live by the agent
       const wirePath = document.createElementNS(SVG_NS, 'path');
       wirePath.setAttribute('d', d);
       wirePath.setAttribute('fill', 'none');
@@ -145,9 +135,7 @@ export function prepareLetterHeading(el) {
       wirePath.setAttribute('stroke-linecap', 'round');
       wirePath.setAttribute('stroke-linejoin', 'round');
       wireGroup.appendChild(wirePath);
-      wireEls.push(wirePath);
 
-      // Mask stroke to reveal the compiled fill afterward
       const path = document.createElementNS(SVG_NS, 'path');
       path.setAttribute('d', d);
       path.setAttribute('fill', 'none');
@@ -156,14 +144,14 @@ export function prepareLetterHeading(el) {
       path.setAttribute('stroke-linecap', 'round');
       path.setAttribute('stroke-linejoin', 'round');
       maskGroup.appendChild(path);
-      strokeEls.push({ path, wirePath, pts, scale, offsetX, offsetY });
+      strokeEls.push({ path, wirePath });
     }
 
-    // Fallback stroke for punctuation ('.' or '/') with 0 skeleton strokes
     if (strokeEls.length === 0) {
       const cx = info.x + info.width / 2;
       const cy = info.y + info.height * 0.72;
       const d = `M${(cx - 4).toFixed(1)},${cy.toFixed(1)} L${(cx + 4).toFixed(1)},${cy.toFixed(1)}`;
+
       const wirePath = document.createElementNS(SVG_NS, 'path');
       wirePath.setAttribute('d', d);
       wirePath.setAttribute('fill', 'none');
@@ -171,7 +159,6 @@ export function prepareLetterHeading(el) {
       wirePath.setAttribute('stroke-width', (wireWidthPx * 1.6).toFixed(2));
       wirePath.setAttribute('stroke-linecap', 'round');
       wireGroup.appendChild(wirePath);
-      wireEls.push(wirePath);
 
       const path = document.createElementNS(SVG_NS, 'path');
       path.setAttribute('d', d);
@@ -180,14 +167,7 @@ export function prepareLetterHeading(el) {
       path.setAttribute('stroke-width', (strokeWidthPx * 1.4).toFixed(1));
       path.setAttribute('stroke-linecap', 'round');
       maskGroup.appendChild(path);
-      strokeEls.push({
-        path,
-        wirePath,
-        pts: [[(cx - 4 - offsetX) / scale, (cy - offsetY) / scale], [(cx + 4 - offsetX) / scale, (cy - offsetY) / scale]],
-        scale,
-        offsetX,
-        offsetY,
-      });
+      strokeEls.push({ path, wirePath });
     }
 
     defs.appendChild(mask);
@@ -198,7 +178,6 @@ export function prepareLetterHeading(el) {
         ? '#B3121B'
         : fill;
 
-    // Masked rough-painted text layer
     const maskedText = document.createElementNS(SVG_NS, 'text');
     maskedText.setAttribute('x', (info.x + info.width / 2).toFixed(1));
     maskedText.setAttribute('y', baselineY.toFixed(1));
@@ -210,7 +189,6 @@ export function prepareLetterHeading(el) {
     maskedText.setAttribute('mask', `url(#${maskId})`);
     maskedText.textContent = info.ch;
 
-    // Clean crisp text layer that fades in once letter strokes finish
     const cleanText = document.createElementNS(SVG_NS, 'text');
     cleanText.setAttribute('x', (info.x + info.width / 2).toFixed(1));
     cleanText.setAttribute('y', baselineY.toFixed(1));
@@ -231,35 +209,32 @@ export function prepareLetterHeading(el) {
 
   el.appendChild(svg);
 
-  // Initialize dasharrays to hidden
   for (const item of letterItems) {
     for (const s of item.strokeEls) {
       const len = s.path.getTotalLength() || 10;
       s.len = len;
       s.path.style.strokeDasharray = `${len}`;
       s.path.style.strokeDashoffset = `${len}`;
-      if (s.wirePath) {
-        s.wirePath.style.strokeDasharray = `${len}`;
-        s.wirePath.style.strokeDashoffset = `${len}`;
-      }
+      s.wirePath.style.strokeDasharray = `${len}`;
+      s.wirePath.style.strokeDashoffset = `${len}`;
     }
   }
 
-  return { el, svg, letterItems };
+  return { el, svg, letterItems, isHeroGrad };
 }
 
-export async function paintLetterHeading(prepared, agentPool, {
-  brushCount = 2,
+export async function buildLetterHeading(prepared, agentPool, {
+  agentCount = 2,
   speedMultiplier = 1,
   quick = false,
   onLayerDone,
   onCompiled,
 } = {}) {
-  const { el, letterItems } = prepared;
+  const { el, letterItems, isHeroGrad } = prepared;
   if (!letterItems.length) return;
 
   const agents = [];
-  for (let i = 0; i < Math.min(brushCount, letterItems.length); i++) {
+  for (let i = 0; i < Math.min(agentCount, letterItems.length); i++) {
     agents.push(agentPool.acquire(i % 5));
   }
 
@@ -269,17 +244,19 @@ export async function paintLetterHeading(prepared, agentPool, {
     while (nextIdx < letterItems.length) {
       const idx = nextIdx++;
       const item = letterItems[idx];
-      const rect = el.getBoundingClientRect(); // fresh on scroll
+      const rect = el.getBoundingClientRect();
 
-      // Stage 1: Draw thin gold wireframe along centre strokes
       for (const s of item.strokeEls) {
         const len = s.len;
         const dur = Math.max(0.03, (quick ? 0.04 : 0.065) / speedMultiplier);
         const startPt = s.path.getPointAtLength(0);
-        const sx = rect.left + startPt.x;
-        const sy = rect.top + startPt.y;
 
-        await agentPool.flyIn(agent, sx, sy, (quick ? 0.035 : 0.06) / speedMultiplier);
+        await agentPool.flyIn(
+          agent,
+          rect.left + startPt.x,
+          rect.top + startPt.y,
+          (quick ? 0.035 : 0.06) / speedMultiplier
+        );
 
         await new Promise((resolve) => {
           const proxy = { p: 0 };
@@ -289,36 +266,31 @@ export async function paintLetterHeading(prepared, agentPool, {
             ease: 'none',
             onUpdate: () => {
               const curRect = el.getBoundingClientRect();
-              const offset = `${len * (1 - proxy.p)}`;
-              if (s.wirePath) s.wirePath.style.strokeDashoffset = offset;
-              // Mask fills slightly behind wireframe so it feels like compile-from-stroke
+              s.wirePath.style.strokeDashoffset = `${len * (1 - proxy.p)}`;
               s.path.style.strokeDashoffset = `${len * (1 - Math.max(0, proxy.p - 0.15) / 0.85)}`;
               const pt = s.path.getPointAtLength(len * proxy.p);
-              agentPool.moveBrush(agent, curRect.left + pt.x, curRect.top + pt.y);
+              agentPool.moveAgent(agent, curRect.left + pt.x, curRect.top + pt.y);
             },
             onComplete: () => {
               s.path.style.strokeDashoffset = '0';
-              if (s.wirePath) s.wirePath.style.strokeDashoffset = '0';
+              s.wirePath.style.strokeDashoffset = '0';
               resolve();
             },
           });
         });
       }
 
-      // Stage 2: Compile — solid/gradient letter fades in, wireframe fades out
       gsap.to(item.cleanText, {
         attr: { opacity: 1 },
         duration: 0.2 / speedMultiplier,
         ease: 'power1.out',
       });
-      if (item.wireGroup) {
-        gsap.to(item.wireGroup, {
-          opacity: 0,
-          duration: 0.3 / speedMultiplier,
-          delay: 0.08 / speedMultiplier,
-          ease: 'power1.out',
-        });
-      }
+      gsap.to(item.wireGroup, {
+        opacity: 0,
+        duration: 0.28 / speedMultiplier,
+        delay: 0.08 / speedMultiplier,
+        ease: 'power1.out',
+      });
 
       if (onLayerDone) onLayerDone();
     }
@@ -326,5 +298,12 @@ export async function paintLetterHeading(prepared, agentPool, {
   }
 
   await Promise.all(agents.map((a) => worker(a)));
+
+  // One-shot 200ms chromatic glitch after PORTFOLIO finishes compiling (never loops)
+  if (isHeroGrad) {
+    el.classList.add('glitch-once');
+    setTimeout(() => el.classList.remove('glitch-once'), 220);
+  }
+
   if (onCompiled) onCompiled();
 }
